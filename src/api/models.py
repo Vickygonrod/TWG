@@ -656,7 +656,7 @@ class ReservationPayment(db.Model):
             name='uq_reservation_installment'
         ),
         db.CheckConstraint(
-            'amount > 0',
+            'amount >= 0',
             name='ck_reservation_payment_amount'
         ),
         db.CheckConstraint(

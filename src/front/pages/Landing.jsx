@@ -326,8 +326,8 @@ export const Landing = () => {
                                 </div>
                                 <div className="cta-final-group">
                                     <div className="price-box">
-                                        <span className="original-price">20€</span>
-                                        <span className="current-price">15€</span>
+                                        <span className="original-price">15€</span>
+                                        <span className="current-price">9.99€</span>
                                     </div>
                                     <button type="submit" className="btn btn-orange" disabled={isSubmitting || !isConsentChecked}>
                                         {isSubmitting ? t('landing_ebook_submitting_btn') : t('landing_ebook_5')}

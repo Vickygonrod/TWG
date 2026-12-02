@@ -9,6 +9,7 @@ import { useRetreat } from "../hooks/useRetreat.js";
 import "../styles/retreatStyle.css";
 import "../styles/retreatRoomStyle.css";
 import { RetreatContact } from "../components/RetreatContact.jsx";
+import { RetreatBookingForm } from "../components/RetreatBookingForm.jsx";
 
 export const RetreatRoom = () => {
 
@@ -21,6 +22,7 @@ export const RetreatRoom = () => {
 
     const [gallery, setGallery] = useState([]);
     const [activePhoto, setActivePhoto] = useState(null);
+    const [selectedPaymentOption, setSelectedPaymentOption] = useState(null);
 
     const dialogRef = useRef(null);
 
@@ -63,6 +65,19 @@ export const RetreatRoom = () => {
         closeGallery();
         window.scrollTo(0, 0);
     }, [roomId]);
+
+    useEffect(() => {
+    setSelectedPaymentOption(null);
+}, [roomId]);
+
+    useEffect(() => {
+        if (selectedPaymentOption) {
+            document.getElementById("retreat-booking")?.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        }
+    }, [selectedPaymentOption]);
 
     const formatPrice = (cents, currency) => new Intl.NumberFormat(i18n.language || "es-ES", { style: "currency", currency }).format(cents / 100);
 
@@ -288,7 +303,7 @@ export const RetreatRoom = () => {
                     <div className="row justify-content-center gy-4 room-payment-grid">
 
                         {paymentOptions.map(option => (
-                            <div className="col-12 col-md-5" key={option.id}>
+                            <div className="col-12 col-md-4 d-flex" key={option.id}>
                                 <article className={`room-payment-card ${option.installments > 1 ? "room-installment-card" : ""}`}>
                                     <h3>{option.name}</h3>
                                     <div className="room-price">
@@ -299,7 +314,12 @@ export const RetreatRoom = () => {
                                         {option.installment_amounts.map((amount, index) => <p key={index}>{index + 1}. {formatPrice(amount, option.currency)}</p>)}
                                         <p className="room-payment-total">Total: {formatPrice(option.total_price, option.currency)}</p>
                                     </> : <p>{t("retreat_one_payment", "Un solo pago")}</p>}
-                                    <button type="button" className="retreat-button" disabled>{t("retreat_booking_soon", "Próximamente")}</button>
+                                    <button type="button"
+    className="retreat-button"
+    onClick={() => setSelectedPaymentOption(option)}
+>
+    {t("retreat_booking_reserve", "Reservar mi plaza")}
+</button>
                                 </article>
                             </div>
                         ))}
@@ -310,6 +330,14 @@ export const RetreatRoom = () => {
                 </div>
 
             </section>
+            {selectedPaymentOption && (
+    <RetreatBookingForm
+        key={`${room.id}-${selectedPaymentOption.id}`}
+        retreat={retreat}
+        room={room}
+        paymentOption={selectedPaymentOption}
+    />
+)}
             <RetreatContact source={`Retiro creativo - ${room.name}`} />
 
             {/* PHOTO GALLERY */}

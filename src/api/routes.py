@@ -258,7 +258,122 @@ def download_ebook():
         print(f"ERROR GENERAL al intentar descargar eBook: {e}")
         return jsonify(error="An unexpected error occurred during download."), 500
 
+def process_retreat_checkout_session(session):
 
+    metadata = session.get("metadata") or {}
+
+    reservation_id = int(metadata["reservation_id"])
+
+    if session.get("payment_status") not in [
+    "paid",
+    "no_payment_required"
+    ]:
+        return
+
+    if session.get("mode") != "payment":
+        raise ValueError("Modalidad de pago no soportada")
+
+    try:
+
+        # Obtener y bloquear el evento durante la actualización
+        event = Event.query.filter_by(
+            id=int(metadata["event_id"])
+        ).with_for_update().first()
+
+        if not event:
+            raise ValueError("Retiro no encontrado")
+
+        # Obtener y bloquear la reserva
+        reservation = Reservation.query.filter_by(
+            id=reservation_id,
+            event_id=event.id
+        ).with_for_update().first()
+
+        if not reservation:
+            raise ValueError("Reserva no encontrada")
+
+        if reservation.stripe_checkout_session_id != session["id"]:
+            raise ValueError("La sesión no corresponde a la reserva")
+
+        if reservation.installments != 1:
+            raise ValueError("La reserva no es de pago único")
+
+        # Evitar pagos duplicados
+        existing_payment = ReservationPayment.query.filter_by(
+            reservation_id=reservation.id,
+            installment_number=1
+        ).first()
+
+        if existing_payment and existing_payment.status == "paid":
+            return
+
+        amount_paid = session.get("amount_total")
+        currency = session.get("currency", "").upper()
+
+        total_details = session.get("total_details") or {}
+        discount_amount = total_details.get("amount_discount") or 0
+
+        if amount_paid is None or amount_paid < 0:
+            raise ValueError("Importe de pago inválido")
+
+        if amount_paid + discount_amount != reservation.total_amount:
+            raise ValueError("El importe no coincide con la reserva")
+
+        reservation.total_amount = amount_paid
+
+        if currency != reservation.currency.upper():
+            raise ValueError("La moneda del pago no coincide")
+
+        now = datetime.utcnow()
+
+        # Registrar el pago
+        payment = existing_payment or ReservationPayment(
+            reservation_id=reservation.id,
+            installment_number=1
+        )
+
+        payment.amount = amount_paid
+        payment.currency = currency
+        payment.status = "paid"
+        payment.paid_at = now
+        payment.due_date = reservation.created_at
+        payment.stripe_payment_intent_id = session.get("payment_intent")
+
+        db.session.add(payment)
+
+        # Actualizar la reserva
+        reservation.amount_paid = amount_paid
+        reservation.payment_status = "paid"
+        reservation.stripe_customer_id = session.get("customer")
+
+        # Confirmar plaza sin duplicar participantes
+        if reservation.status != "confirmed":
+
+            if (
+                reservation.status != "pending"
+                or not reservation.expires_at
+                or reservation.expires_at <= now
+            ):
+                raise ValueError(
+                    "Reserva expirada o no disponible: requiere revisión"
+                )
+
+            reservation.status = "confirmed"
+            reservation.confirmed_at = now
+            reservation.expires_at = None
+
+            event.current_participants += reservation.participants_count
+
+        db.session.commit()
+
+        print(
+            f"Pago del retiro registrado. Reserva #{reservation.id}",
+            flush=True
+        )
+
+    except Exception:
+        db.session.rollback()
+        raise
 
 def process_checkout_session(app_instance, session):
     # CRÍTICO: Envuelve TODA la lógica en el contexto de la aplicación para acceder a DB y Config
@@ -430,24 +545,61 @@ def get_current_retreat():
 
 @api.route("/stripe-webhook", methods=["POST"])
 def stripe_webhook():
+
     payload = request.get_data()
     sig_header = request.headers.get("Stripe-Signature")
+
     try:
-        event = stripe.Webhook.construct_event(payload, sig_header, Config.STRIPE_WEBHOOK_SECRET)
+        event = stripe.Webhook.construct_event(
+            payload,
+            sig_header,
+            Config.STRIPE_WEBHOOK_SECRET
+        )
+
     except Exception as e:
         return str(e), 400
 
     if event["type"] == "checkout.session.completed":
-        session = event["data"]["object"]
 
+        session = event["data"]["object"]
+        metadata = session.get("metadata") or {}
+
+        # NUEVO: Procesar reservas de retiros
+        if metadata.get("purchase_type") == "retreat":
+
+            try:
+                process_retreat_checkout_session(session)
+
+                return jsonify({
+                    "success": True,
+                    "purchase_type": "retreat"
+                }), 200
+
+            except Exception:
+                db.session.rollback()
+
+                current_app.logger.exception(
+                    "Error procesando pago del retiro"
+                )
+
+                return jsonify({
+                    "error": "Error procesando reserva del retiro"
+                }), 500
+
+        # FLUJO ORIGINAL: Ebooks y eventos
         checkout_session = stripe.checkout.Session.retrieve(
-            session["id"], expand=["line_items"]
+            session["id"],
+            expand=["line_items"]
         )
+
         session["line_items"] = checkout_session["line_items"]
 
         app_instance = current_app._get_current_object()
 
-        threading.Thread(target=process_checkout_session, args=(app_instance, session)).start()
+        threading.Thread(
+            target=process_checkout_session,
+            args=(app_instance, session)
+        ).start()
 
     return jsonify({"success": True}), 200
 
@@ -1308,6 +1460,59 @@ def add_retreat_months(date, months):
         day=day
     )
 
+def create_retreat_checkout_session(reservation, payment_option):
+
+    frontend_url = Config.FRONTEND_URL.rstrip("/")
+
+    metadata = {
+        "purchase_type": "retreat",
+        "reservation_id": str(reservation.id),
+        "event_id": str(reservation.event_id),
+        "room_id": str(reservation.retreat_room_id),
+        "payment_option_id": str(payment_option.id),
+        "installments": str(reservation.installments),
+        "total_amount": str(reservation.total_amount)
+    }
+
+    checkout_params = {
+        "payment_method_types": ["card"],
+
+        "line_items": [{
+            "price": payment_option.stripe_price_id,
+            "quantity": 1
+        }],
+
+        "mode": "payment",
+
+        "customer_email": reservation.customer_email,
+
+        "client_reference_id": str(reservation.id),
+
+        "metadata": metadata,
+
+        "success_url": (
+            f"{frontend_url}/retiro/confirmacion"
+            "?session_id={CHECKOUT_SESSION_ID}"
+        ),
+
+        "cancel_url": (
+            f"{frontend_url}/retiro/room/"
+            f"{reservation.retreat_room.slug}"
+        ),
+
+        "locale": reservation.language or "es",
+
+        "allow_promotion_codes": True,
+
+        "payment_intent_data": {
+            "metadata": metadata
+        }
+    }
+
+    return stripe.checkout.Session.create(
+        **checkout_params,
+        idempotency_key=f"retreat-checkout-{reservation.id}"
+    )
 
 @api.route('/retreats/reservations', methods=['POST'])
 def create_retreat_reservation():
@@ -1365,62 +1570,17 @@ def create_retreat_reservation():
     # 2. INFORMACIÓN ADICIONAL
     # -------------------------------------------------
 
-    how_did_you_hear = get_text("howDidYouHear")
-    artistic_expression = get_text("artisticExpression")
-    why_interested = get_text("whyInterested")
-
-    dietary_requirements = get_text("dietaryRequirements")
-    health_conditions = get_text("healthConditions")
-    additional_comments = get_text("comments")
-
-    if len(how_did_you_hear) > 255:
-        return jsonify({
-            "error": "La respuesta es demasiado larga"
-        }), 400
-
-    if any(len(value) > 2000 for value in [
-        artistic_expression,
-        why_interested,
-        dietary_requirements,
-        health_conditions,
-        additional_comments
-    ]):
-        return jsonify({
-            "error": "Las respuestas no pueden superar los 2000 caracteres"
-        }), 400
-
-    comments = (
-        "RESTRICCIONES O PREFERENCIAS ALIMENTARIAS:\n"
-        f"{dietary_requirements or 'No indicado'}\n\n"
-        "CONDICIONES DE SALUD:\n"
-        f"{health_conditions or 'No indicado'}\n\n"
-        "COMENTARIOS ADICIONALES:\n"
-        f"{additional_comments or 'No indicado'}"
-    )
+    
 
     # -------------------------------------------------
     # 3. CONSENTIMIENTOS
     # -------------------------------------------------
 
     terms_accepted = payload.get("acceptTerms") is True
-    health_consent = payload.get("healthConsent") is True
-
-    subscribe_to_newsletter = (
-        payload.get("subscribeToNewsletter") is True
-    )
-
-    consent_for_image = (
-        payload.get("consentForImage") is True
-    )
 
     if not terms_accepted:
         return jsonify({
             "error": "Debes aceptar las condiciones de reserva"
-        }), 400
-
-    if (health_conditions or dietary_requirements) and not health_consent:
-        return jsonify({
-            "error": "Debes autorizar el tratamiento de la información compartida"
         }), 400
 
     language = get_text("language") or "es"
@@ -1490,6 +1650,17 @@ def create_retreat_reservation():
                 "error": "La modalidad de pago no está disponible"
             }), 404
 
+        if Config.RETREAT_CHECKOUT_ENABLED:
+
+            if not payment_option.stripe_price_id:
+                return jsonify({
+                    "error": "La modalidad de pago todavía no está configurada"
+                }), 503
+
+            if payment_option.installments != 1:
+                return jsonify({
+                    "error": "El pago fraccionado estará disponible próximamente"
+                }), 503
         # -------------------------------------------------
         # 5. VALIDAR FECHA LÍMITE DE PAGO
         # -------------------------------------------------
@@ -1571,48 +1742,53 @@ def create_retreat_reservation():
         # -------------------------------------------------
 
         reservation = Reservation(
-            event_id=event.id,
-            retreat_room_id=room.id,
-            payment_option_id=payment_option.id,
+        event_id=event.id,
+        retreat_room_id=room.id,
+        payment_option_id=payment_option.id,
 
-            customer_name=full_name,
-            customer_email=email,
-            phone=phone,
-            participants_count=1,
+        customer_name=full_name,
+        customer_email=email,
+        phone=phone,
+        participants_count=1,
 
-            total_amount=payment_option.total_price,
-            amount_paid=0,
-            currency=payment_option.currency,
-            installments=payment_option.installments,
+        total_amount=payment_option.total_price,
+        amount_paid=0,
+        currency=payment_option.currency,
+        installments=payment_option.installments,
 
-            payment_status="pending",
-            status="pending",
+        payment_status="pending",
+        status="pending",
 
-            expires_at=now + timedelta(minutes=30),
+        expires_at=now + timedelta(minutes=30),
 
-            how_did_you_hear=how_did_you_hear,
-            artistic_expression=artistic_expression,
-            why_interested=why_interested,
-            comments=comments,
+        terms_accepted_at=now,
+        terms_version=RETREAT_TERMS_VERSION,
 
-            subscribe_to_newsletter=subscribe_to_newsletter,
-            consent_for_image=consent_for_image,
-
-            health_consent_at=now if health_consent else None,
-            health_consent_version=(
-                RETREAT_HEALTH_CONSENT_VERSION
-                if health_consent else None
-            ),
-
-            terms_accepted_at=now,
-            terms_version=RETREAT_TERMS_VERSION,
-
-            language=language
-        )
+        language=language
+    )
 
         db.session.add(reservation)
         db.session.flush()
 
+        checkout_url = None
+
+        if Config.RETREAT_CHECKOUT_ENABLED:
+
+            checkout_session = create_retreat_checkout_session(
+                reservation,
+                payment_option
+            )
+
+            reservation.stripe_checkout_session_id = (
+                checkout_session.id
+            )
+
+            reservation.expires_at = datetime.utcfromtimestamp(
+                checkout_session.expires_at
+            )
+
+            checkout_url = checkout_session.url
+            
         response_data = {
             "message": "Inscripción guardada correctamente",
             "reservation_id": reservation.id,
@@ -1620,7 +1796,8 @@ def create_retreat_reservation():
             "total_amount": reservation.total_amount,
             "currency": reservation.currency,
             "installments": reservation.installments,
-            "expires_at": reservation.expires_at.isoformat() + "Z"
+            "expires_at": reservation.expires_at.isoformat() + "Z",
+            "checkout_url": checkout_url
         }
 
         db.session.commit()

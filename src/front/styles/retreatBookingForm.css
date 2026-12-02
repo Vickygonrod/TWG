@@ -1,0 +1,218 @@
+/* CONTENEDOR */
+
+.retreat-page .retreat-booking-section {
+    max-width: 720px;
+    margin: 60px auto;
+    padding: 45px;
+    background: #ffffff;
+    border: 1px solid #f1dce5;
+    border-radius: 24px;
+    scroll-margin-top: 110px;
+    font-family: "DM Sans", sans-serif;
+    color: #40333b;
+}
+
+/* CABECERA */
+
+.retreat-page .retreat-booking-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.retreat-page .retreat-booking-eyebrow {
+    display: block;
+    color: #b10e58;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+.retreat-page .retreat-booking-header h2 {
+    font-family: "Fraunces", serif;
+    color: #790d3d;
+    font-size: clamp(32px, 5vw, 44px);
+    margin-bottom: 12px;
+}
+
+.retreat-page .retreat-booking-header p {
+    color: #40333b;
+    font-size: 16px;
+    line-height: 1.6;
+}
+
+/* CAMPOS */
+
+.retreat-page .retreat-booking-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.retreat-page .retreat-booking-field {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.retreat-page .retreat-booking-field.full-width {
+    grid-column: 1 / -1;
+}
+
+.retreat-page .retreat-booking-field label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #40333b;
+}
+
+.retreat-page .retreat-booking-field input {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #ded5da;
+    background: #ffffff;
+    border-radius: 9px;
+    padding: 13px 15px;
+    font-family: inherit;
+    font-size: 16px;
+    color: #40333b;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.retreat-page .retreat-booking-field input:focus {
+    border-color: #b10e58;
+    box-shadow: 0 0 0 3px rgba(177, 14, 88, 0.08);
+}
+
+.retreat-page .retreat-booking-field small {
+    color: #75656e;
+    font-size: 12px;
+}
+
+/* RESUMEN */
+
+.retreat-page .retreat-booking-summary {
+    background: #fce5ed;
+    border-radius: 16px;
+    padding: 25px;
+    margin: 30px 0;
+}
+
+.retreat-page .retreat-booking-summary h3 {
+    font-family: "Fraunces", serif;
+    color: #790d3d;
+    font-size: 23px;
+    margin-bottom: 20px;
+}
+
+.retreat-page .retreat-booking-summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 15px;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.retreat-page .retreat-booking-summary-row strong {
+    text-align: right;
+    font-weight: 600;
+}
+
+.retreat-page .retreat-booking-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    border-top: 1px solid rgba(121, 13, 61, 0.15);
+    padding-top: 18px;
+    margin-top: 18px;
+    color: #790d3d;
+    font-weight: 600;
+}
+
+.retreat-page .retreat-booking-total strong {
+    color: #b10e58;
+    font-family: "Fraunces", serif;
+    font-size: 32px;
+}
+
+/* CONSENTIMIENTO */
+
+.retreat-page .retreat-booking-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+    cursor: pointer;
+}
+
+.retreat-page .retreat-booking-consent input {
+    accent-color: #b10e58;
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    margin-top: 3px;
+}
+
+/* BOTÓN */
+
+.retreat-page .retreat-booking-submit {
+    width: 100%;
+    cursor: pointer;
+}
+
+.retreat-page .retreat-booking-submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+/* MENSAJES */
+
+.retreat-page .retreat-booking-error {
+    background: #fff0f2;
+    border: 1px solid #edc1cc;
+    color: #a12646;
+    border-radius: 8px;
+    padding: 12px 15px;
+    margin-bottom: 18px;
+    font-size: 14px;
+}
+
+.retreat-page .retreat-booking-success {
+    background: #eaf5f6;
+    border-radius: 16px;
+    padding: 30px;
+    text-align: center;
+}
+
+.retreat-page .retreat-booking-success h3 {
+    color: #347e7e;
+    font-family: "Fraunces", serif;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 576px) {
+    .retreat-page .retreat-booking-section {
+        margin: 35px 15px;
+        padding: 24px 20px;
+        border-radius: 18px;
+    }
+
+    .retreat-page .retreat-booking-fields {
+        grid-template-columns: 1fr;
+        gap: 16px;
+    }
+
+    .retreat-page .retreat-booking-summary {
+        padding: 20px;
+    }
+
+    .retreat-page .retreat-booking-total strong {
+        font-size: 26px;
+    }
+}

@@ -302,7 +302,21 @@ class RetreatPaymentOptionView(SecureModelView):
 
 class ReservationView(ReadOnlyView):
 
+    can_create = False
+    can_edit = False
+    can_delete = False
+    can_export = False
+
+    action_disallowed_list = ['delete']
+
+    can_view_details = True
+
+    # -------------------------------------------------
+    # LISTADO GENERAL
+    # -------------------------------------------------
+
     column_list = [
+        'id',
         'customer_name',
         'customer_email',
         'event',
@@ -317,6 +331,61 @@ class ReservationView(ReadOnlyView):
         'created_at'
     ]
 
+    # -------------------------------------------------
+    # VISTA DETALLADA
+    # -------------------------------------------------
+
+    column_details_list = [
+
+        # Datos personales
+        'id',
+        'customer_name',
+        'customer_email',
+        'phone',
+        'language',
+
+        # Información de la reserva
+        'event',
+        'retreat_room',
+        'payment_option',
+        'participants_count',
+        'status',
+        'created_at',
+        'expires_at',
+        'confirmed_at',
+
+        # Información de pago
+        'total_amount',
+        'amount_paid',
+        'remaining_amount',
+        'currency',
+        'installments',
+        'payment_status',
+
+        # Experiencia creativa
+        'how_did_you_hear',
+        'artistic_expression',
+        'why_interested',
+        'comments',
+
+        # Consentimientos
+        'subscribe_to_newsletter',
+        'consent_for_image',
+        'health_consent_at',
+        'health_consent_version',
+        'terms_accepted_at',
+        'terms_version',
+
+        # Referencias de Stripe
+        'stripe_checkout_session_id',
+        'stripe_customer_id',
+        'stripe_subscription_id'
+    ]
+
+    # -------------------------------------------------
+    # BÚSQUEDA Y FILTROS
+    # -------------------------------------------------
+
     column_searchable_list = [
         'customer_name',
         'customer_email'
@@ -327,25 +396,66 @@ class ReservationView(ReadOnlyView):
         'retreat_room',
         'payment_status',
         'status',
+        'installments',
         'created_at'
     ]
 
     column_default_sort = ('created_at', True)
 
+    # -------------------------------------------------
+    # ETIQUETAS
+    # -------------------------------------------------
+
     column_labels = {
-        'customer_name': 'Nombre',
+        'id': 'ID de reserva',
+
+        # Datos personales
+        'customer_name': 'Nombre y apellidos',
         'customer_email': 'Email',
+        'phone': 'Teléfono',
+        'language': 'Idioma',
+
+        # Reserva
         'event': 'Evento',
         'retreat_room': 'Habitación',
+        'payment_option': 'Modalidad de pago',
         'participants_count': 'Participantes',
+        'status': 'Estado de la reserva',
+        'created_at': 'Fecha de reserva',
+        'expires_at': 'Expiración del bloqueo de plaza',
+        'confirmed_at': 'Fecha de confirmación',
+
+        # Pagos
         'total_amount': 'Importe total',
         'amount_paid': 'Importe pagado',
         'remaining_amount': 'Importe pendiente',
+        'currency': 'Moneda',
         'installments': 'Número de cuotas',
         'payment_status': 'Estado del pago',
-        'status': 'Estado de la reserva',
-        'created_at': 'Fecha de reserva'
+
+        # Experiencia creativa
+        'how_did_you_hear': '¿Cómo nos conoció?',
+        'artistic_expression': 'Expresiones artísticas',
+        'why_interested': 'Motivación para participar',
+        'comments': 'Preferencias alimentarias, salud y comentarios',
+
+        # Consentimientos
+        'subscribe_to_newsletter': 'Suscripción a newsletter',
+        'consent_for_image': 'Consentimiento de imagen',
+        'health_consent_at': 'Fecha de consentimiento de salud',
+        'health_consent_version': 'Versión del consentimiento de salud',
+        'terms_accepted_at': 'Fecha de aceptación de condiciones',
+        'terms_version': 'Versión de las condiciones',
+
+        # Stripe
+        'stripe_checkout_session_id': 'Stripe Checkout Session',
+        'stripe_customer_id': 'Stripe Customer ID',
+        'stripe_subscription_id': 'Stripe Subscription ID'
     }
+
+    # -------------------------------------------------
+    # FORMATO DE IMPORTES
+    # -------------------------------------------------
 
     column_formatters = {
         field: (
@@ -360,6 +470,20 @@ class ReservationView(ReadOnlyView):
             'remaining_amount'
         ]
     }
+
+    column_formatters.update({
+        'event': lambda v, c, m, p: (
+            m.event.name if m.event else '—'
+        ),
+        'retreat_room': lambda v, c, m, p: (
+            m.retreat_room.name if m.retreat_room else '—'
+        ),
+        'payment_option': lambda v, c, m, p: (
+            m.payment_option.name if m.payment_option else '—'
+        )
+    })
+
+    column_formatters_detail = column_formatters.copy()
 
 class ReservationPaymentView(ReadOnlyView):
 

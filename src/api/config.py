@@ -13,20 +13,22 @@ class Config:
     MAILERLITE_EVENT_GROUP_ID = os.getenv('MAILERLITE_EVENT_GROUP_ID')
     MAILERLITE_GROUP_YOGA_PORTRAIT = os.getenv("MAILERLITE_GROUP_YOGA_PORTRAIT")
     WAITING_LIST_GROUP_ID = os.getenv("WAITING_LIST_GROUP_ID")
+    RETREAT_CHECKOUT_ENABLED = (os.getenv("RETREAT_CHECKOUT_ENABLED", "false").lower() == "true"
+)
    
 
-    STRIPE_PRICE_ID_ES = 'price_1RXrctCdOcKHFOeVgQHbd1Lb'
-    STRIPE_PRICE_ID_EN = 'price_1RXrdaCdOcKHFOeV2PJwznvr'
+    STRIPE_PRICE_ID_ES = 'price_1UfPhLCdOcKHFOeVQUt8UprM'
+    STRIPE_PRICE_ID_EN = 'price_1UfPiUCdOcKHFOeVyfWinkeT'
 
 
     PRODUCT_INFO = {
-        'price_1RXrctCdOcKHFOeVgQHbd1Lb': { # Usa el Price ID como clave
+        'price_1UfPhLCdOcKHFOeVQUt8UprM': { # Usa el Price ID como clave
         'name': 'Juega a Crear Pack (Español)',
         'description': 'Pack de Ebooks en español',
         'file_path': 'files/Juega_a_Crear_Pack.zip' # Para la descarga
         },
 
-        'price_1RXrdaCdOcKHFOeV2PJwznvr': { # Usa el Price ID como clave
+        'price_1UfPiUCdOcKHFOeVyfWinkeT': { # Usa el Price ID como clave
         'name': 'Play and Create (English)',
         'description': 'eBook pack',
         'file_path': 'files/Play_and_Create_Pack.zip' # Para la descarga

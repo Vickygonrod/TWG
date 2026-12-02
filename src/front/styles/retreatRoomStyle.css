@@ -283,3 +283,62 @@
         height: 32px;
     }
 }
+
+/* COMPACT PAYMENT CARDS */
+
+.retreat-page .room-payment-grid {
+    max-width: 1000px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.retreat-page .room-payment-card {
+    width: 100%;
+    padding: 25px 20px;
+    border-radius: 18px;
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+}
+
+.retreat-page .room-payment-card h3 {
+    font-size: 23px;
+    line-height: 1.2;
+    margin-bottom: 12px;
+}
+
+.retreat-page .room-payment-card .room-price {
+    font-size: 36px;
+    line-height: 1.2;
+    margin-bottom: 10px;
+}
+
+.retreat-page .room-payment-card p {
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 5px;
+}
+
+.retreat-page .room-payment-card .room-payment-total {
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 12px;
+    margin-bottom: 15px;
+}
+
+.retreat-page .room-payment-card .retreat-button {
+    margin-top: auto;
+    padding: 12px 20px;
+    font-size: 14px;
+    align-self: center;
+}
+
+@media (max-width: 767px) {
+    .retreat-page .room-payment-grid {
+        max-width: 420px;
+    }
+
+    .retreat-page .room-payment-card {
+        padding: 25px;
+    }
+}
