@@ -1,0 +1,269 @@
+/* =========================================
+   RETREAT CONFIRMATION
+========================================= */
+
+.retreat-confirmation-page {
+    --confirmation-pink: #b10e58;
+    --confirmation-wine: #790d3d;
+    --confirmation-blush: #fce5ed;
+    --confirmation-aqua: #64b9b9;
+    --confirmation-light-blue: #eaf5f6;
+    --confirmation-yellow: #feb212;
+    --confirmation-text: #40333b;
+
+    font-family: "DM Sans", sans-serif;
+    color: var(--confirmation-text);
+}
+
+.retreat-confirmation-page h1,
+.retreat-confirmation-page h2,
+.retreat-confirmation-page h3 {
+    font-family: "Fraunces", serif;
+    color: var(--confirmation-wine);
+}
+
+/* HERO */
+
+.retreat-confirmation-page .retreat-confirmation-hero {
+    background: var(--confirmation-blush);
+    padding: 130px 24px 70px;
+    text-align: center;
+}
+
+.retreat-confirmation-page .retreat-confirmation-check {
+    width: 85px;
+    height: 85px;
+    margin: 0 auto 30px;
+    border-radius: 50%;
+    background: var(--confirmation-pink);
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 45px;
+    box-shadow: 0 0 0 12px rgba(177, 14, 88, 0.08);
+}
+
+.retreat-confirmation-page .confirmation-eyebrow {
+    display: block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--confirmation-pink);
+    margin-bottom: 15px;
+}
+
+.retreat-confirmation-page .retreat-confirmation-hero h1 {
+    font-size: clamp(38px, 6vw, 65px);
+    line-height: 1.1;
+    margin-bottom: 22px;
+}
+
+.retreat-confirmation-page .retreat-confirmation-hero p {
+    max-width: 580px;
+    margin: 0 auto;
+    font-size: 18px;
+    line-height: 1.7;
+}
+
+/* RESERVATION DETAILS */
+
+.retreat-confirmation-page .retreat-confirmation-details {
+    background: white;
+    padding: 70px 24px;
+}
+
+.retreat-confirmation-page .retreat-confirmation-details h2 {
+    text-align: center;
+    font-size: clamp(28px, 4vw, 38px);
+    margin-bottom: 35px;
+}
+
+.retreat-confirmation-page .confirmation-reservation-card {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    max-width: 900px;
+    margin: 0 auto;
+    border: 1px solid var(--confirmation-blush);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 8px 30px rgba(121, 13, 61, 0.05);
+}
+
+.retreat-confirmation-page .confirmation-room-image {
+    width: 100%;
+    height: 100%;
+    min-height: 380px;
+    object-fit: cover;
+}
+
+.retreat-confirmation-page .confirmation-reservation-content {
+    padding: 30px;
+}
+
+.retreat-confirmation-page .confirmation-reference {
+    color: var(--confirmation-pink);
+    font-size: 12px;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    margin-bottom: 15px;
+}
+
+.retreat-confirmation-page .confirmation-detail-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--confirmation-blush);
+}
+
+.retreat-confirmation-page .confirmation-detail-row > span {
+    font-size: 23px;
+    width: 32px;
+    flex-shrink: 0;
+}
+
+.retreat-confirmation-page .confirmation-detail-row h3 {
+    font-size: 18px;
+    margin: 0 0 5px;
+}
+
+.retreat-confirmation-page .confirmation-detail-row p {
+    font-size: 14px;
+    margin: 0;
+    line-height: 1.5;
+}
+
+.retreat-confirmation-page .confirmation-payment-status {
+    background: var(--confirmation-light-blue);
+    color: #306d6d;
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+    border-radius: 10px;
+    padding: 13px;
+    margin-top: 24px;
+}
+
+.retreat-confirmation-page .confirmation-remaining {
+    text-align: center;
+    font-size: 14px;
+    margin-top: 15px;
+}
+
+/* WELCOME SECTION */
+
+.retreat-confirmation-page .retreat-confirmation-welcome {
+    background: var(--confirmation-light-blue);
+    padding: 65px 24px;
+    text-align: center;
+}
+
+.retreat-confirmation-page .retreat-confirmation-welcome h2 {
+    font-size: clamp(28px, 4vw, 40px);
+    margin-bottom: 20px;
+}
+
+.retreat-confirmation-page .retreat-confirmation-welcome p {
+    max-width: 600px;
+    margin: 0 auto 28px;
+    font-size: 16px;
+    line-height: 1.8;
+}
+
+/* BUTTONS */
+
+.retreat-confirmation-page .confirmation-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--confirmation-pink);
+    color: white;
+    border: none;
+    border-radius: 50px;
+    padding: 14px 32px;
+    font-family: "DM Sans", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.retreat-confirmation-page .confirmation-button:hover {
+    background: var(--confirmation-wine);
+    color: white;
+    text-decoration: none;
+}
+
+/* LOADING AND ERROR STATES */
+
+.retreat-confirmation-page .retreat-confirmation-status {
+    min-height: 65vh;
+    padding: 150px 24px 80px;
+    background: var(--confirmation-blush);
+    text-align: center;
+}
+
+.retreat-confirmation-page .retreat-confirmation-status h1 {
+    font-size: clamp(28px, 4vw, 42px);
+    margin-bottom: 20px;
+}
+
+.retreat-confirmation-page .retreat-confirmation-status p {
+    max-width: 550px;
+    margin: 0 auto 25px;
+    line-height: 1.7;
+}
+
+.retreat-confirmation-page .retreat-confirmation-spinner {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto 30px;
+    border: 4px solid white;
+    border-top-color: var(--confirmation-pink);
+    border-radius: 50%;
+    animation: retreat-confirmation-spin 0.9s linear infinite;
+}
+
+@keyframes retreat-confirmation-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 767px) {
+
+    .retreat-confirmation-page .retreat-confirmation-hero {
+        padding: 110px 20px 50px;
+    }
+
+    .retreat-confirmation-page .confirmation-reservation-card {
+        grid-template-columns: 1fr;
+    }
+
+    .retreat-confirmation-page .confirmation-room-image {
+        height: 240px;
+        min-height: 0;
+    }
+
+    .retreat-confirmation-page .confirmation-reservation-content {
+        padding: 22px;
+    }
+
+    .retreat-confirmation-page .retreat-confirmation-details,
+    .retreat-confirmation-page .retreat-confirmation-welcome {
+        padding: 45px 20px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .retreat-confirmation-page .retreat-confirmation-spinner {
+        animation: none;
+    }
+
+}

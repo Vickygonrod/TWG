@@ -81,6 +81,16 @@ class EventView(SecureModelView):
         'photos'
     ]
 
+    column_labels = {
+        'name': 'Nombre (ES)',
+        'name_en': 'Nombre (EN)',
+        'short_description': 'Descripción corta (ES)',
+        'short_description_en': 'Descripción corta (EN)',
+        'long_description': 'Descripción larga (ES)',
+        'long_description_en': 'Descripción larga (EN)',
+        'location': 'Ubicación (ES)',
+        'location_en': 'Ubicación (EN)'
+    }
 
 class RetreatDetailsView(SecureModelView):
 
@@ -328,7 +338,9 @@ class ReservationView(ReadOnlyView):
         'installments',
         'payment_status',
         'status',
-        'created_at'
+        'created_at',
+        "welcome_completed_at",
+        'confirmation_email_sent_at',
     ]
 
     # -------------------------------------------------
@@ -353,6 +365,7 @@ class ReservationView(ReadOnlyView):
         'created_at',
         'expires_at',
         'confirmed_at',
+        'confirmation_email_sent_at',
 
         # Información de pago
         'total_amount',
@@ -424,6 +437,7 @@ class ReservationView(ReadOnlyView):
         'created_at': 'Fecha de reserva',
         'expires_at': 'Expiración del bloqueo de plaza',
         'confirmed_at': 'Fecha de confirmación',
+        'confirmation_email_sent_at': 'Email de confirmación',
 
         # Pagos
         'total_amount': 'Importe total',
@@ -438,6 +452,7 @@ class ReservationView(ReadOnlyView):
         'artistic_expression': 'Expresiones artísticas',
         'why_interested': 'Motivación para participar',
         'comments': 'Preferencias alimentarias, salud y comentarios',
+        "welcome_completed_at": "Formulario de bienvenida",
 
         # Consentimientos
         'subscribe_to_newsletter': 'Suscripción a newsletter',
@@ -480,10 +495,32 @@ class ReservationView(ReadOnlyView):
         ),
         'payment_option': lambda v, c, m, p: (
             m.payment_option.name if m.payment_option else '—'
+        ),
+        'welcome_completed_at': lambda v, c, m, p: (
+            '✓ Completado' if m.welcome_completed_at else 'Pendiente'
+        ),
+        'confirmation_email_sent_at': lambda v, c, m, p: (
+        '✓ Enviado' if m.confirmation_email_sent_at else 'Pendiente'
         )
     })
 
     column_formatters_detail = column_formatters.copy()
+
+    column_formatters_detail.update({
+        'welcome_completed_at': lambda v, c, m, p: (
+            m.welcome_completed_at.strftime('%d/%m/%Y %H:%M')
+            if m.welcome_completed_at
+            else 'Pendiente'
+        )
+    })
+
+    column_formatters_detail['confirmation_email_sent_at'] = (
+    lambda v, c, m, p: (
+        m.confirmation_email_sent_at.strftime('%d/%m/%Y %H:%M')
+        if m.confirmation_email_sent_at
+        else 'Pendiente de envío'
+    )
+    )
 
 class ReservationPaymentView(ReadOnlyView):
 

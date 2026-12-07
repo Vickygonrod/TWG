@@ -1,0 +1,356 @@
+/* RETREAT WELCOME FORM */
+
+.retreat-welcome-form {
+    --welcome-pink: #b10e58;
+    --welcome-wine: #790d3d;
+    --welcome-blush: #fce5ed;
+    --welcome-aqua: #64b9b9;
+    --welcome-blue: #eaf5f6;
+    --welcome-text: #40333b;
+
+    width: 100%;
+    max-width: 800px;
+    margin: 35px auto;
+    background: white;
+    border: 1px solid var(--welcome-blush);
+    border-radius: 24px;
+    overflow: hidden;
+    text-align: left;
+    color: var(--welcome-text);
+    font-family: "DM Sans", sans-serif;
+    box-shadow: 0 8px 30px rgba(121, 13, 61, 0.05);
+}
+
+.retreat-welcome-form * {
+    box-sizing: border-box;
+}
+
+.retreat-welcome-form h2,
+.retreat-welcome-form h3 {
+    font-family: "Fraunces", serif;
+    color: var(--welcome-wine);
+}
+
+/* HEADER */
+
+.retreat-welcome-form .welcome-form-header {
+    padding: 40px 30px;
+    background: var(--welcome-blush);
+    text-align: center;
+}
+
+.retreat-welcome-form .welcome-eyebrow {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--welcome-pink);
+    margin-bottom: 12px;
+}
+
+.retreat-welcome-form .welcome-form-header h2 {
+    font-size: clamp(30px, 5vw, 42px);
+    margin: 0 0 15px;
+}
+
+.retreat-welcome-form .welcome-form-header p {
+    max-width: 550px;
+    margin: 0 auto;
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+.retreat-welcome-form .welcome-completed {
+    margin-top: 20px;
+    padding: 12px;
+    background: white;
+    border-radius: 10px;
+    font-size: 13px;
+    color: #306d6d;
+}
+
+/* SECTIONS */
+
+.retreat-welcome-form fieldset {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
+.retreat-welcome-form .welcome-form-section {
+    padding: 35px;
+    border-bottom: 1px solid var(--welcome-blush);
+}
+
+.retreat-welcome-form .welcome-section-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 25px;
+}
+
+.retreat-welcome-form .welcome-section-heading > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--welcome-blush);
+    color: var(--welcome-pink);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.retreat-welcome-form .welcome-section-heading h3 {
+    font-size: 26px;
+    margin: 0;
+}
+
+.retreat-welcome-form .welcome-care-section {
+    background: #f7fbfb;
+}
+
+.retreat-welcome-form .welcome-care-section
+.welcome-section-heading > span {
+    background: var(--welcome-blue);
+    color: #306d6d;
+}
+
+.retreat-welcome-form .welcome-section-description {
+    font-size: 14px;
+    line-height: 1.7;
+    margin: 0 0 25px;
+}
+
+/* INPUTS */
+
+.retreat-welcome-form .welcome-field {
+    margin-bottom: 25px;
+}
+
+.retreat-welcome-form .welcome-field:last-child {
+    margin-bottom: 0;
+}
+
+.retreat-welcome-form .welcome-field > label,
+.retreat-welcome-form .welcome-field > legend {
+    display: block;
+    font-family: "DM Sans", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--welcome-text);
+    margin-bottom: 10px;
+}
+
+.retreat-welcome-form input[type="text"],
+.retreat-welcome-form textarea {
+    display: block;
+    width: 100%;
+    padding: 13px 15px;
+    border: 1px solid #e4d9df;
+    border-radius: 10px;
+    background: white;
+    color: var(--welcome-text);
+    font-family: "DM Sans", sans-serif;
+    font-size: 14px;
+    transition: border-color 0.2s ease;
+}
+
+.retreat-welcome-form textarea {
+    resize: vertical;
+    min-height: 90px;
+}
+
+.retreat-welcome-form input:focus,
+.retreat-welcome-form textarea:focus {
+    outline: 2px solid rgba(177, 14, 88, 0.2);
+    border-color: var(--welcome-pink);
+}
+
+/* ARTISTIC OPTIONS */
+
+.retreat-welcome-form .welcome-artistic-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.retreat-welcome-form .welcome-artistic-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 12px;
+    border: 1px solid #e9dfe4;
+    border-radius: 9px;
+    background: white;
+    font-size: 13px;
+    font-weight: 400;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.retreat-welcome-form .welcome-artistic-option:hover {
+    border-color: var(--welcome-pink);
+}
+
+.retreat-welcome-form .welcome-artistic-option.selected {
+    background: var(--welcome-blush);
+    border-color: var(--welcome-pink);
+    color: var(--welcome-wine);
+}
+
+.retreat-welcome-form input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    accent-color: var(--welcome-pink);
+    cursor: pointer;
+}
+
+/* CONSENT */
+
+.retreat-welcome-form .welcome-consent {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid #e9dfe4;
+    border-radius: 12px;
+    background: white;
+    font-size: 14px;
+    line-height: 1.6;
+    cursor: pointer;
+}
+
+.retreat-welcome-form .welcome-consent input {
+    margin-top: 4px;
+}
+
+.retreat-welcome-form .welcome-consent strong {
+    display: block;
+    color: var(--welcome-wine);
+    margin-bottom: 4px;
+}
+
+.retreat-welcome-form .welcome-consent small,
+.retreat-welcome-form .welcome-privacy-note {
+    display: block;
+    font-size: 12px;
+    line-height: 1.6;
+    color: #75646e;
+}
+
+/* BUTTONS */
+
+.retreat-welcome-form .welcome-form-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 15px;
+    padding: 30px;
+}
+
+.retreat-welcome-form .welcome-submit {
+    width: 100%;
+    max-width: 350px;
+    padding: 15px 25px;
+    border: none;
+    border-radius: 50px;
+    background: var(--welcome-pink);
+    color: white;
+    font-family: "DM Sans", sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.retreat-welcome-form .welcome-submit:hover {
+    background: var(--welcome-wine);
+}
+
+.retreat-welcome-form .welcome-submit:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.retreat-welcome-form .welcome-close {
+    border: none;
+    background: transparent;
+    color: var(--welcome-wine);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* FEEDBACK */
+
+.retreat-welcome-form .welcome-success,
+.retreat-welcome-form .welcome-error {
+    margin: 25px 30px 0;
+    padding: 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.retreat-welcome-form .welcome-success {
+    background: var(--welcome-blue);
+    color: #306d6d;
+    text-align: center;
+}
+
+.retreat-welcome-form .welcome-success h3 {
+    font-size: 24px;
+    margin-bottom: 10px;
+}
+
+.retreat-welcome-form .welcome-error {
+    background: var(--welcome-blush);
+    color: var(--welcome-wine);
+}
+
+/* INDEPENDENT WELCOME PAGE */
+
+.retreat-welcome-page {
+    padding: 110px 20px 60px;
+    background: #eaf5f6;
+    min-height: 80vh;
+}
+
+/* MOBILE */
+
+@media (max-width: 767px) {
+
+    .retreat-welcome-form {
+        border-radius: 16px;
+    }
+
+    .retreat-welcome-form .welcome-form-header,
+    .retreat-welcome-form .welcome-form-section {
+        padding: 25px 20px;
+    }
+
+    .retreat-welcome-form .welcome-artistic-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .retreat-welcome-form .welcome-artistic-option {
+        padding: 10px;
+        font-size: 12px;
+    }
+
+    .retreat-welcome-form .welcome-section-heading h3 {
+        font-size: 23px;
+    }
+
+    .retreat-welcome-form .welcome-form-actions {
+        padding: 25px 20px;
+    }
+
+}

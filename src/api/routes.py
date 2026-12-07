@@ -12,16 +12,19 @@ import cloudinary.uploader
 import cloudinary.api
 import re
 import calendar
+import secrets
+import hashlib
+from itsdangerous import URLSafeTimedSerializer, BadData
 from sqlalchemy import or_, and_, func
-
 
 from api.services.email_service import (
     send_contact_form_email,
     add_subscriber_to_mailerlite,
     send_ebook_download_email,
     remove_subscriber_from_group,
-    send_admin_reservation_notification,   
-    send_admin_info_request_notification   
+    send_admin_reservation_notification,
+    send_admin_info_request_notification,
+    send_retreat_confirmation_email
 )
 
 from flask_jwt_extended import create_access_token
@@ -375,6 +378,563 @@ def process_retreat_checkout_session(session):
         db.session.rollback()
         raise
 
+def calculate_retreat_installment_amounts(
+    reservation,
+    subscription_id,
+    invoice,
+    installment_dates
+):
+
+    installments = reservation.installments
+
+    first_amount = invoice["amount_paid"]
+
+    original_amount = invoice["subtotal"]
+
+    subscription = stripe.Subscription.retrieve(
+        subscription_id,
+        expand=["discounts"]
+    )
+
+    discounts = subscription.get("discounts") or []
+
+    invoice_discounts = (
+        invoice.get("total_discount_amounts") or []
+    )
+
+    discount_amount = sum(
+        item["amount"] for item in invoice_discounts
+    )
+
+    installment_amounts = [first_amount]
+
+    # Sin descuento
+    if not discount_amount:
+
+        return installment_amounts + [
+            original_amount
+        ] * (installments - 1)
+
+    # Descuento aplicado únicamente a la primera factura
+    if not discounts:
+
+        return installment_amounts + [
+            original_amount
+        ] * (installments - 1)
+
+    # Checkout admite un único código promocional
+    if len(discounts) != 1:
+        raise ValueError(
+            "Combinación de descuentos no soportada"
+        )
+
+    discount = discounts[0]
+
+    coupon = discount.get("coupon")
+
+    if isinstance(coupon, str):
+        coupon = stripe.Coupon.retrieve(coupon)
+
+    if not coupon:
+        raise ValueError("Cupón no encontrado")
+
+    duration = coupon.get("duration")
+
+    discount_end = discount.get("end")
+
+    for index in range(1, installments):
+
+        apply_discount = False
+
+        if duration == "forever":
+
+            apply_discount = True
+
+        elif duration == "repeating":
+
+            if not discount_end:
+                raise ValueError(
+                    "Fecha de finalización del descuento no disponible"
+                )
+
+            end_date = datetime.utcfromtimestamp(
+                discount_end
+            )
+
+            apply_discount = (
+                installment_dates[index] < end_date
+            )
+
+        elif duration != "once":
+
+            raise ValueError(
+                "Duración del descuento desconocida"
+            )
+
+        amount = original_amount
+
+        if apply_discount:
+
+            amount = max(
+                0,
+                original_amount - discount_amount
+            )
+
+        installment_amounts.append(amount)
+
+    return installment_amounts
+
+def calculate_retreat_installment_dates(
+    reservation,
+    event,
+    schedule
+):
+
+    phase = schedule.phases[0]
+
+    first_payment_date = datetime.utcfromtimestamp(
+        phase["start_date"]
+    )
+
+    installment_dates = [
+        add_retreat_months(first_payment_date, index)
+        for index in range(reservation.installments)
+    ]
+
+    payment_deadline = (
+        event.date.date()
+        - timedelta(days=RETREAT_PAYMENT_DEADLINE_DAYS)
+    )
+
+    if installment_dates[-1].date() > payment_deadline:
+        raise ValueError(
+            "La última cuota supera la fecha límite de pago"
+        )
+
+    return installment_dates
+
+def create_retreat_pending_payments(
+    reservation,
+    installment_amounts,
+    installment_dates
+):
+
+    if (
+        len(installment_amounts) != reservation.installments
+        or len(installment_dates) != reservation.installments
+    ):
+        raise ValueError("Calendario de cuotas incorrecto")
+
+    for index in range(1, reservation.installments):
+
+        installment_number = index + 1
+
+        payment = ReservationPayment.query.filter_by(
+            reservation_id=reservation.id,
+            installment_number=installment_number
+        ).first()
+
+        if payment:
+            continue
+
+        payment = ReservationPayment(
+            reservation_id=reservation.id,
+            installment_number=installment_number,
+            amount=installment_amounts[index],
+            currency=reservation.currency,
+            status="pending",
+            due_date=installment_dates[index]
+        )
+
+        db.session.add(payment)
+
+def process_retreat_installment_failure(invoice):
+
+    if invoice.get("billing_reason") != "subscription_cycle":
+        return
+
+    parent = invoice.get("parent") or {}
+
+    subscription_details = (
+        parent.get("subscription_details") or {}
+    )
+
+    subscription_id = (
+        subscription_details.get("subscription")
+        or invoice.get("subscription")
+    )
+
+    if not subscription_id:
+        return
+
+    try:
+
+        reservation = Reservation.query.filter_by(
+            stripe_subscription_id=subscription_id
+        ).with_for_update().first()
+
+        if not reservation:
+            return
+
+        if reservation.status != "confirmed":
+            return
+
+        lines = (invoice.get("lines") or {}).get("data") or []
+
+        if len(lines) != 1:
+            raise ValueError(
+                "Factura con estructura no prevista"
+            )
+
+        period_start = datetime.utcfromtimestamp(
+            lines[0]["period"]["start"]
+        )
+
+        payments = ReservationPayment.query.filter_by(
+            reservation_id=reservation.id
+        ).all()
+
+        matching_payments = [
+            payment for payment in payments
+            if payment.installment_number > 1
+            and payment.due_date
+            and payment.due_date.date() == period_start.date()
+        ]
+
+        if len(matching_payments) != 1:
+            raise ValueError(
+                "No se pudo identificar la cuota fallida"
+            )
+
+        payment = matching_payments[0]
+
+        # No modificar una cuota que ya está pagada
+        if payment.status == "paid":
+            return
+
+        payment.status = "failed"
+        payment.stripe_invoice_id = invoice["id"]
+
+        db.session.commit()
+
+        current_app.logger.warning(
+            "Fallo en cuota %s de la reserva #%s",
+            payment.installment_number,
+            reservation.id
+        )
+
+    except Exception:
+
+        db.session.rollback()
+        raise
+
+def process_retreat_installment_payment(invoice):
+
+    # La primera factura se procesa desde Checkout
+    if invoice.get("billing_reason") != "subscription_cycle":
+        return
+
+    if invoice.get("status") != "paid":
+        return
+
+    # Recuperar la suscripción (API Basil)
+    parent = invoice.get("parent") or {}
+
+    subscription_details = (
+        parent.get("subscription_details") or {}
+    )
+
+    subscription_id = (
+        subscription_details.get("subscription")
+        or invoice.get("subscription")
+    )
+
+    if not subscription_id:
+        return
+
+    invoice_id = invoice["id"]
+
+    try:
+
+        # Buscar y bloquear la reserva
+        reservation = Reservation.query.filter_by(
+            stripe_subscription_id=subscription_id
+        ).with_for_update().first()
+
+        if not reservation:
+
+            subscription = stripe.Subscription.retrieve(
+                subscription_id
+            )
+
+            metadata = subscription.get("metadata") or {}
+
+            if metadata.get("purchase_type") == "retreat":
+                raise ValueError(
+                    "Suscripción del retiro aún no registrada"
+                )
+
+            return
+
+        if reservation.status != "confirmed":
+            raise ValueError("Reserva no confirmada")
+
+        # Evitar procesar dos veces la misma factura
+        existing_payment = ReservationPayment.query.filter_by(
+            stripe_invoice_id=invoice_id
+        ).first()
+
+        if existing_payment and existing_payment.status == "paid":
+            return
+
+        # Identificar el período de facturación
+        lines = (invoice.get("lines") or {}).get("data") or []
+
+        if len(lines) != 1:
+            raise ValueError(
+                "Factura con estructura no prevista"
+            )
+
+        period_start = datetime.utcfromtimestamp(
+            lines[0]["period"]["start"]
+        )
+
+        # Recuperar las cuotas de la reserva
+        payments = ReservationPayment.query.filter_by(
+            reservation_id=reservation.id
+        ).order_by(
+            ReservationPayment.installment_number.asc()
+        ).all()
+
+        if len(payments) != reservation.installments:
+            raise ValueError("Calendario de pagos incompleto")
+
+        # Identificar la cuota por su fecha
+        matching_payments = [
+            payment for payment in payments
+            if payment.installment_number > 1
+            and payment.due_date
+            and payment.due_date.date() == period_start.date()
+        ]
+
+        if len(matching_payments) != 1:
+            raise ValueError(
+                "No se pudo identificar la cuota correspondiente"
+            )
+
+        payment = matching_payments[0]
+
+        if payment.status == "paid":
+            raise ValueError(
+                "La cuota ya tiene otra factura pagada"
+            )
+
+        amount_paid = invoice.get("amount_paid")
+
+        if amount_paid is None or amount_paid < 0:
+            raise ValueError("Importe inválido")
+
+        currency = invoice.get("currency", "").upper()
+
+        if currency != reservation.currency.upper():
+            raise ValueError("Moneda incorrecta")
+
+        # Registrar el importe real de la factura
+        payment.amount = amount_paid
+        payment.status = "paid"
+        payment.stripe_invoice_id = invoice_id
+
+        payment.paid_at = datetime.utcfromtimestamp(
+            invoice["status_transitions"]["paid_at"]
+        )
+
+        # Recalcular los importes de la reserva
+        reservation.amount_paid = sum(
+            item.amount for item in payments
+            if item.status == "paid"
+        )
+
+        reservation.total_amount = sum(
+            item.amount for item in payments
+        )
+
+        # Comprobar si todas las cuotas están pagadas
+        all_paid = all(
+            item.status == "paid"
+            for item in payments
+        )
+
+        reservation.payment_status = (
+            "paid" if all_paid else "partial"
+        )
+
+        db.session.commit()
+
+        current_app.logger.info(
+            "Cuota %s registrada. Reserva #%s",
+            payment.installment_number,
+            reservation.id
+        )
+
+    except Exception:
+
+        db.session.rollback()
+        raise
+
+def process_retreat_subscription_checkout(session):
+
+    metadata = session.get("metadata") or {}
+
+    reservation_id = int(metadata["reservation_id"])
+
+    subscription_id = session.get("subscription")
+    invoice_id = session.get("invoice")
+
+    if not subscription_id or not invoice_id:
+        raise ValueError(
+            "Falta la suscripción o la factura inicial"
+        )
+
+    if session.get("mode") != "subscription":
+        raise ValueError("Modalidad de pago incorrecta")
+
+    try:
+
+        # Bloquear el evento
+        event = Event.query.filter_by(
+            id=int(metadata["event_id"])
+        ).with_for_update().first()
+
+        if not event:
+            raise ValueError("Retiro no encontrado")
+
+        # Bloquear la reserva
+        reservation = Reservation.query.filter_by(
+            id=reservation_id,
+            event_id=event.id
+        ).with_for_update().first()
+
+        if not reservation:
+            raise ValueError("Reserva no encontrada")
+
+        if reservation.stripe_checkout_session_id != session["id"]:
+            raise ValueError("Sesión incorrecta")
+
+        if reservation.installments not in (2, 3):
+            raise ValueError("Número de cuotas incorrecto")
+
+        # Evitar duplicados
+        existing_payment = ReservationPayment.query.filter_by(
+            reservation_id=reservation.id,
+            installment_number=1
+        ).first()
+
+        if existing_payment and existing_payment.status == "paid":
+            return
+
+        now = datetime.utcnow()
+
+        if (
+            reservation.status != "pending"
+            or not reservation.expires_at
+            or reservation.expires_at <= now
+        ):
+            raise ValueError(
+                "Reserva expirada o no disponible"
+            )
+
+        # Recuperar la factura inicial
+        invoice = stripe.Invoice.retrieve(invoice_id)
+
+        if invoice.get("status") != "paid":
+            raise ValueError("La factura inicial no está pagada")
+
+        amount_paid = invoice.get("amount_paid")
+        currency = invoice.get("currency", "").upper()
+
+        if amount_paid is None or amount_paid < 0:
+            raise ValueError("Importe inválido")
+
+        if currency != reservation.currency.upper():
+            raise ValueError("Moneda incorrecta")
+
+        # Guardar la referencia de Stripe
+        reservation.stripe_subscription_id = subscription_id
+        reservation.stripe_customer_id = session.get("customer")
+
+        # Programar la finalización automática
+        schedule = configure_retreat_subscription(
+            subscription_id,
+            reservation
+        )
+
+        # Calcular las fechas de las cuotas
+        installment_dates = calculate_retreat_installment_dates(
+            reservation,
+            event,
+            schedule
+        )
+
+        # Calcular los importes de las cuotas
+        installment_amounts = calculate_retreat_installment_amounts(
+            reservation,
+            subscription_id,
+            invoice,
+            installment_dates
+        )
+
+        # Actualizar el importe total con los descuentos
+        reservation.total_amount = sum(installment_amounts)
+
+        # Crear los registros de pagos pendientes
+        create_retreat_pending_payments(
+            reservation,
+            installment_amounts,
+            installment_dates
+        )
+
+        # Registrar la primera cuota
+        payment = existing_payment or ReservationPayment(
+            reservation_id=reservation.id,
+            installment_number=1
+        )
+
+        payment.amount = amount_paid
+        payment.currency = currency
+        payment.status = "paid"
+        payment.paid_at = datetime.utcfromtimestamp(
+            invoice["status_transitions"]["paid_at"]
+        )
+        payment.due_date = installment_dates[0]
+        payment.stripe_invoice_id = invoice_id
+
+        db.session.add(payment)
+
+        # Actualizar la reserva
+        reservation.amount_paid = amount_paid
+        reservation.payment_status = "partial"
+
+        reservation.status = "confirmed"
+        reservation.confirmed_at = now
+        reservation.expires_at = None
+
+        # Actualizar el número de participantes
+        event.current_participants += (
+            reservation.participants_count
+        )
+
+        db.session.commit()
+
+        current_app.logger.info(
+            "Primera cuota registrada. Reserva #%s",
+            reservation_id
+        )
+
+    except Exception:
+
+        db.session.rollback()
+        raise
+
 def process_checkout_session(app_instance, session):
     # CRÍTICO: Envuelve TODA la lógica en el contexto de la aplicación para acceder a DB y Config
     with app_instance.app_context():
@@ -543,6 +1103,635 @@ def get_current_retreat():
         ]
     }), 200
 
+# =====================================================
+# RETREAT WELCOME FORM - SECURITY
+# =====================================================
+
+def hash_welcome_token(token):
+    return hashlib.sha256(
+        token.encode("utf-8")
+    ).hexdigest()
+
+
+def generate_welcome_token(reservation):
+
+    token = secrets.token_urlsafe(32)
+
+    reservation.welcome_token_hash = hash_welcome_token(token)
+
+    reservation.welcome_token_expires_at = (
+        datetime.utcnow() + timedelta(days=30)
+    )
+
+    return token
+
+def sync_retreat_to_mailerlite(reservation_id):
+
+    try:
+        reservation = db.session.get(
+            Reservation, reservation_id
+        )
+
+        if (
+            not reservation
+            or reservation.status != "confirmed"
+            or not reservation.retreat_room_id
+        ):
+            return False
+
+        language = (reservation.language or "es").lower()
+
+        group_id = (
+            Config.MAILERLITE_RETREAT_GROUP_ID_EN
+            if language.startswith("en")
+            else Config.MAILERLITE_RETREAT_GROUP_ID_ES
+        )
+
+        if not group_id:
+            current_app.logger.error(
+                "Grupo MailerLite del retiro no configurado"
+            )
+            return False
+
+        name_parts = (
+            reservation.customer_name or ""
+        ).split(maxsplit=1)
+
+        first_name = name_parts[0] if name_parts else ""
+        last_name = name_parts[1] if len(name_parts) > 1 else ""
+
+        synced = add_subscriber_to_mailerlite(
+            reservation.customer_email,
+            first_name,
+            last_name,
+            group_id
+        )
+
+        if synced:
+            current_app.logger.info(
+                "MailerLite sincronizado. Reserva #%s",
+                reservation_id
+            )
+        else:
+            current_app.logger.warning(
+                "MailerLite pendiente. Reserva #%s",
+                reservation_id
+            )
+
+        return synced
+
+    except Exception:
+        current_app.logger.error(
+            "Error de sincronización MailerLite. Reserva #%s",
+            reservation_id
+        )
+        return False
+
+def send_retreat_booking_confirmation(reservation_id):
+
+    try:
+
+        # Bloquear la reserva para evitar envíos simultáneos
+        reservation = Reservation.query.filter_by(
+            id=reservation_id
+        ).with_for_update().first()
+
+        if (
+            not reservation
+            or reservation.status != "confirmed"
+            or not reservation.retreat_room_id
+        ):
+            db.session.rollback()
+            return False
+
+        # No volver a enviar si ya se ha enviado
+        if reservation.confirmation_email_sent_at:
+            db.session.rollback()
+            return True
+
+        event = db.session.get(Event, reservation.event_id)
+        retreat = event.retreat_details
+        room = reservation.retreat_room
+        payment_option = reservation.payment_option
+
+        language = (reservation.language or "es").lower()
+        language = "en" if language.startswith("en") else "es"
+
+        # Formatear fechas
+        def format_date(date):
+
+            if not date:
+                return ""
+
+            return date.strftime("%d/%m/%Y")
+
+        # Formatear importes
+        def format_amount(amount):
+
+            value = (amount or 0) / 100
+            currency = (reservation.currency or "EUR").upper()
+
+            formatted = f"{value:,.2f}"
+
+            if language == "es":
+                formatted = formatted.translate(
+                    str.maketrans(",.", ".,")
+                )
+
+            symbol = "€" if currency == "EUR" else currency
+
+            return f"{formatted} {symbol}"
+
+        # Generar enlace privado de bienvenida
+        token = generate_welcome_token(reservation)
+
+        welcome_link = (
+            f"{Config.FRONTEND_URL.rstrip('/')}"
+            f"/retiro/bienvenida#token={token}"
+        )
+
+        print(f"[RETREAT EMAIL] Frontend URL: {Config.FRONTEND_URL}", flush=True)
+       
+
+        # Nombre de la modalidad de pago
+        if reservation.installments == 1:
+
+            payment_plan = (
+                "Pago único"
+                if language == "es"
+                else "Single payment"
+            )
+
+        else:
+
+            payment_plan = (
+                f"{reservation.installments} cuotas mensuales"
+                if language == "es"
+                else f"{reservation.installments} monthly installments"
+            )
+
+        # Estado del pago
+        if reservation.payment_status == "paid":
+
+            payment_status = (
+                "Pago completado"
+                if language == "es"
+                else "Payment completed"
+            )
+
+        else:
+
+            payment_status = (
+                "Reserva confirmada"
+                if language == "es"
+                else "Booking confirmed"
+            )
+
+        # Datos dinámicos de la plantilla
+        template_data = {
+
+            "first_name": reservation.customer_name.split()[0],
+
+            "reservation_id": reservation.id,
+
+            "retreat_name": event.name,
+
+            "location": event.location,
+
+            "house_name": retreat.house_name,
+
+            "start_date": format_date(event.date),
+
+            "end_date": format_date(retreat.end_date),
+
+            "room_name": room.name,
+
+            "participants_count": reservation.participants_count,
+
+            "payment_plan": payment_plan,
+
+            "total_amount": format_amount(
+                reservation.total_amount
+            ),
+
+            "amount_paid": format_amount(
+                reservation.amount_paid
+            ),
+
+            "remaining_amount": format_amount(
+                reservation.remaining_amount
+            ),
+
+            "payment_status": payment_status,
+
+            "welcome_link": welcome_link
+        }
+
+        # Enviar email
+        sent = send_retreat_confirmation_email(
+            to_email=reservation.customer_email,
+            template_data=template_data,
+            language=language
+        )
+
+        if not sent:
+
+            db.session.rollback()
+
+            current_app.logger.error(
+                "No se pudo enviar la confirmación de la reserva %s",
+                reservation_id
+            )
+
+            return False
+
+        # Guardar el token y registrar el envío
+        reservation.confirmation_email_sent_at = datetime.utcnow()
+
+        db.session.commit()
+
+        current_app.logger.info(
+            "Email de confirmación enviado para la reserva %s",
+            reservation_id
+        )
+
+        return True
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Error preparando la confirmación de la reserva %s",
+            reservation_id
+        )
+
+        return False
+
+def retreat_browser_serializer():
+    secret = os.environ.get("RETREAT_BROWSER_SECRET", "")
+    if len(secret) < 32:
+        raise RuntimeError("RETREAT_BROWSER_SECRET no configurado")
+    return URLSafeTimedSerializer(secret, salt="retreat-browser-welcome-v1")
+
+
+def create_retreat_browser_token(reservation):
+    return "browser." + retreat_browser_serializer().dumps({
+        "reservation_id": reservation.id,
+        "session_id": reservation.stripe_checkout_session_id
+    })
+
+
+def get_reservation_by_welcome_token(token):
+
+    if not isinstance(token, str):
+        return None
+
+    if not token or len(token) > 1024:
+        return None
+
+    if token.startswith("browser."):
+        try:
+            data = retreat_browser_serializer().loads(
+                token[8:], max_age=86400
+            )
+            if not isinstance(data, dict) or not data.get("session_id"):
+                return None
+            return Reservation.query.filter_by(
+                id=data["reservation_id"],
+                stripe_checkout_session_id=data["session_id"],
+                status="confirmed"
+            ).filter(Reservation.retreat_room_id.isnot(None)).first()
+        except (BadData, KeyError, TypeError, RuntimeError):
+            return None
+
+    if len(token) > 128:
+        return None
+
+    return Reservation.query.filter(
+        Reservation.welcome_token_hash == hash_welcome_token(token),
+        Reservation.welcome_token_expires_at > datetime.utcnow(),
+        Reservation.status == "confirmed",
+        Reservation.retreat_room_id.isnot(None)
+    ).first()
+
+
+# =====================================================
+# RETREAT WELCOME FORM - GET
+# =====================================================
+
+@api.route('/retreats/welcome', methods=['GET'])
+def get_retreat_welcome():
+
+    token = request.headers.get("Authorization", "")
+
+    if not token.startswith("Bearer "):
+        return jsonify({"error": "Acceso no autorizado"}), 401
+
+    token = token[7:].strip()
+
+    reservation = get_reservation_by_welcome_token(token)
+
+    if not reservation:
+        return jsonify({
+            "error": "El enlace no es válido o ha caducado"
+        }), 401
+
+    response = jsonify({
+
+        "first_name": reservation.customer_name.split(" ")[0],
+
+        "completed": reservation.welcome_completed_at is not None,
+
+        "completed_at": (
+            reservation.welcome_completed_at.isoformat()
+            if reservation.welcome_completed_at else None
+        ),
+
+        "howDidYouHear": reservation.how_did_you_hear or "",
+        "artisticExpression": reservation.artistic_expression or "",
+        "whyInterested": reservation.why_interested or "",
+        "comments": reservation.comments or "",
+
+        "subscribeToNewsletter": bool(
+            reservation.subscribe_to_newsletter
+        ),
+
+        "consentForImage": bool(
+            reservation.consent_for_image
+        ),
+
+        "healthConsent": (
+            reservation.health_consent_at is not None
+            and reservation.health_consent_version
+            == RETREAT_HEALTH_CONSENT_VERSION
+        )
+
+    })
+
+    response.headers["Cache-Control"] = "no-store"
+
+    return response, 200
+
+# =====================================================
+# RETREAT WELCOME FORM - SAVE
+# =====================================================
+
+@api.route('/retreats/welcome', methods=['POST'])
+def save_retreat_welcome():
+
+    token = request.headers.get("Authorization", "")
+
+    if not token.startswith("Bearer "):
+        return jsonify({"error": "Acceso no autorizado"}), 401
+
+    token = token[7:].strip()
+
+    reservation = get_reservation_by_welcome_token(token)
+
+    if not reservation:
+        return jsonify({
+            "error": "El enlace no es válido o ha caducado"
+        }), 401
+
+    payload = request.get_json(silent=True)
+
+    if not isinstance(payload, dict):
+        return jsonify({"error": "Datos inválidos"}), 400
+
+    def get_text(key):
+        value = payload.get(key, "")
+        return value.strip() if isinstance(value, str) else ""
+
+    # Respuestas generales
+
+    how_did_you_hear = get_text("howDidYouHear")
+    artistic_expression = get_text("artisticExpression")
+    why_interested = get_text("whyInterested")
+
+    # Alimentación, salud y comentarios
+
+    dietary_preferences = get_text("dietaryPreferences")
+    health_conditions = get_text("healthConditions")
+    additional_comments = get_text("additionalComments")
+
+    # Consentimientos
+
+    health_consent = payload.get("healthConsent") is True
+    consent_for_image = payload.get("consentForImage") is True
+    subscribe_to_newsletter = (
+        payload.get("subscribeToNewsletter") is True
+    )
+
+    # Validación de longitud
+
+    if len(how_did_you_hear) > 255:
+        return jsonify({
+            "error": "La respuesta sobre cómo nos conociste es demasiado larga"
+        }), 400
+
+    text_fields = [
+        artistic_expression,
+        why_interested,
+        dietary_preferences,
+        health_conditions,
+        additional_comments
+    ]
+
+    if any(len(value) > 3000 for value in text_fields):
+        return jsonify({
+            "error": "Alguna de las respuestas es demasiado larga"
+        }), 400
+
+    # Validación del consentimiento de salud
+
+    if (
+        dietary_preferences
+        or health_conditions
+        or additional_comments
+    ) and not health_consent:
+
+        return jsonify({
+            "error": (
+                "Para guardar información en el apartado de cuidados "
+                "debes aceptar el consentimiento correspondiente"
+            )
+        }), 400
+
+    # Unificar las respuestas en comments
+
+    comments_sections = []
+
+    if dietary_preferences:
+        comments_sections.append(
+            "RESTRICCIONES O PREFERENCIAS ALIMENTARIAS:\n"
+            + dietary_preferences
+        )
+
+    if health_conditions:
+        comments_sections.append(
+            "CONDICIONES DE SALUD:\n"
+            + health_conditions
+        )
+
+    if additional_comments:
+        comments_sections.append(
+            "COMENTARIOS ADICIONALES:\n"
+            + additional_comments
+        )
+
+    try:
+
+        now = datetime.utcnow()
+
+        reservation.how_did_you_hear = how_did_you_hear
+        reservation.artistic_expression = artistic_expression
+        reservation.why_interested = why_interested
+
+        reservation.comments = "\n\n".join(comments_sections)
+
+        reservation.consent_for_image = consent_for_image
+
+        reservation.subscribe_to_newsletter = (
+            subscribe_to_newsletter
+        )
+
+        # Guardar consentimiento de salud
+
+        if health_consent:
+
+            if (
+                not reservation.health_consent_at
+                or reservation.health_consent_version
+                != RETREAT_HEALTH_CONSENT_VERSION
+            ):
+
+                reservation.health_consent_at = now
+
+                reservation.health_consent_version = (
+                    RETREAT_HEALTH_CONSENT_VERSION
+                )
+
+        else:
+
+            reservation.health_consent_at = None
+            reservation.health_consent_version = None
+
+        # Registrar la cumplimentación del formulario
+
+        reservation.welcome_completed_at = now
+
+        db.session.commit()
+
+        return jsonify({
+            "message": "Perfil guardado correctamente",
+            "completed": True,
+            "completed_at": now.isoformat()
+        }), 200
+
+    except Exception:
+
+        db.session.rollback()
+
+        return jsonify({
+            "error": "No se pudo guardar el formulario"
+        }), 500
+
+# =====================================================
+# RETREAT CONFIRMATION
+# =====================================================
+
+@api.route('/retreats/confirmation', methods=['GET'])
+def get_retreat_confirmation():
+
+    session_id = request.args.get("session_id", "").strip()
+
+    if not session_id or not session_id.startswith("cs_"):
+        return jsonify({
+            "error": "Sesión de pago inválida"
+        }), 400
+
+    try:
+
+        reservation = Reservation.query.filter_by(
+            stripe_checkout_session_id=session_id
+        ).first()
+
+        if not reservation or not reservation.retreat_room_id:
+            return jsonify({
+                "error": "Reserva no encontrada"
+            }), 404
+
+        # El webhook todavía no ha confirmado la reserva
+        if reservation.status != "confirmed":
+
+            return jsonify({
+                "status": reservation.status,
+                "payment_status": reservation.payment_status
+            }), 200
+
+        event = db.session.get(Event, reservation.event_id)
+        retreat = event.retreat_details
+        room = reservation.retreat_room
+        payment_option = reservation.payment_option
+
+        return jsonify({
+
+            "reservation_id": reservation.id,
+
+            "status": reservation.status,
+            "payment_status": reservation.payment_status,
+
+            "event": {
+                "name": event.name,
+                "location": event.location,
+                "start_date": (
+                    event.date.isoformat()
+                    if event.date else None
+                ),
+                "end_date": (
+                    retreat.end_date.isoformat()
+                    if retreat.end_date else None
+                ),
+                "duration_days": retreat.duration_days,
+                "nights": retreat.nights,
+                "house_name": retreat.house_name
+            },
+
+            "room": {
+                "name": room.name,
+                "slug": room.slug,
+                "image_url": room.image_url
+            },
+
+            "participants_count": reservation.participants_count,
+
+            "payment": {
+                "name": payment_option.name if payment_option else None,
+                "installments": reservation.installments,
+                "total_amount": reservation.total_amount,
+                "amount_paid": reservation.amount_paid,
+                "remaining_amount": reservation.remaining_amount,
+                "currency": reservation.currency
+            },
+
+            "confirmed_at": (
+                reservation.confirmed_at.isoformat()
+                if reservation.confirmed_at else None
+            )
+
+        }), 200
+
+    except Exception:
+
+        current_app.logger.exception(
+            "Error consultando confirmación del retiro"
+        )
+
+        return jsonify({
+            "error": "No se pudo consultar la reserva"
+        }), 500
+
 @api.route("/stripe-webhook", methods=["POST"])
 def stripe_webhook():
 
@@ -559,23 +1748,74 @@ def stripe_webhook():
     except Exception as e:
         return str(e), 400
 
-    if event["type"] == "checkout.session.completed":
+    event_type = event["type"]
+
+    if event_type == "checkout.session.completed":
 
         session = event["data"]["object"]
         metadata = session.get("metadata") or {}
 
-        # NUEVO: Procesar reservas de retiros
+        # =========================================
+        # RETIROS
+        # =========================================
+
         if metadata.get("purchase_type") == "retreat":
 
             try:
-                process_retreat_checkout_session(session)
+
+                if session.get("payment_status") not in [
+                    "paid",
+                    "no_payment_required"
+                ]:
+                    return jsonify({
+                        "success": True,
+                        "payment_pending": True
+                    }), 200
+
+                # Pago único
+                if session.get("mode") == "payment":
+
+                    process_retreat_checkout_session(session)
+
+                # Pago fraccionado
+                elif session.get("mode") == "subscription":
+
+                    process_retreat_subscription_checkout(session)
+
+                else:
+                    raise ValueError(
+                        "Modalidad de pago no soportada"
+                    )
+
+                reservation_id = int(
+                    metadata["reservation_id"]
+                )
+
+                db.session.rollback()
+
+                sync_retreat_to_mailerlite(
+                    int(metadata["reservation_id"])
+                )
+
+                email_sent = send_retreat_booking_confirmation(
+                    reservation_id
+                )
+
+                if not email_sent:
+                    return jsonify({
+                        "success": False,
+                        "reservation_processed": True,
+                        "error": "Email de confirmación pendiente"
+                    }), 500
 
                 return jsonify({
                     "success": True,
-                    "purchase_type": "retreat"
+                    "purchase_type": "retreat",
+                    "confirmation_email_sent": True
                 }), 200
 
             except Exception:
+
                 db.session.rollback()
 
                 current_app.logger.exception(
@@ -586,7 +1826,10 @@ def stripe_webhook():
                     "error": "Error procesando reserva del retiro"
                 }), 500
 
-        # FLUJO ORIGINAL: Ebooks y eventos
+        # =========================================
+        # FLUJO ORIGINAL: EBOOKS Y EVENTOS
+        # =========================================
+
         checkout_session = stripe.checkout.Session.retrieve(
             session["id"],
             expand=["line_items"]
@@ -600,6 +1843,46 @@ def stripe_webhook():
             target=process_checkout_session,
             args=(app_instance, session)
         ).start()
+
+    elif event_type == "invoice.paid":
+
+        invoice = event["data"]["object"]
+
+        try:
+
+            process_retreat_installment_payment(invoice)
+
+        except Exception:
+
+            db.session.rollback()
+
+            current_app.logger.exception(
+                "Error procesando cuota del retiro"
+            )
+
+            return jsonify({
+                "error": "Error procesando cuota"
+            }), 500
+
+    elif event_type == "invoice.payment_failed":
+
+        invoice = event["data"]["object"]
+
+        try:
+
+            process_retreat_installment_failure(invoice)
+
+        except Exception:
+
+            db.session.rollback()
+
+            current_app.logger.exception(
+                "Error procesando cuota fallida"
+            )
+
+            return jsonify({
+                "error": "Error procesando cuota fallida"
+            }), 500
 
     return jsonify({"success": True}), 200
 
@@ -1442,6 +2725,7 @@ def handle_reservation():
 
 RETREAT_TERMS_VERSION = "1.0"
 RETREAT_HEALTH_CONSENT_VERSION = "1.0"
+RETREAT_PAYMENT_DEADLINE_DAYS = 7
 
 
 def add_retreat_months(date, months):
@@ -1460,10 +2744,94 @@ def add_retreat_months(date, months):
         day=day
     )
 
+def configure_retreat_subscription(subscription_id, reservation):
+
+    installments = reservation.installments
+
+    if installments not in (2, 3):
+        raise ValueError("Número de cuotas no válido")
+
+    subscription = stripe.Subscription.retrieve(subscription_id)
+
+    # Recuperar la programación si ya existe
+    schedule_id = subscription.get("schedule")
+
+    if schedule_id:
+
+        schedule = stripe.SubscriptionSchedule.retrieve(
+            schedule_id
+        )
+
+    else:
+
+        schedule = stripe.SubscriptionSchedule.create(
+            from_subscription=subscription_id,
+            idempotency_key=f"retreat-schedule-{subscription_id}"
+        )
+
+    # Recuperar la fase actual
+    phase = schedule.phases[0]
+
+    items = [
+        {
+            "price": item["price"],
+            "quantity": item.get("quantity") or 1
+        }
+        for item in phase["items"]
+    ]
+
+    phase_params = {
+        "start_date": phase["start_date"],
+        "iterations": installments,
+        "items": items,
+        "proration_behavior": "none"
+    }
+
+    # Conservar los descuentos existentes
+    discounts = []
+
+    for discount in phase.get("discounts") or []:
+
+        if discount.get("discount"):
+            discounts.append({
+                "discount": discount["discount"]
+            })
+
+        elif discount.get("promotion_code"):
+            discounts.append({
+                "promotion_code": discount["promotion_code"]
+            })
+
+        elif discount.get("coupon"):
+            discounts.append({
+                "coupon": discount["coupon"]
+            })
+
+    if discounts:
+        phase_params["discounts"] = discounts
+
+    # Programar la finalización automática
+    schedule = stripe.SubscriptionSchedule.modify(
+        schedule.id,
+        end_behavior="cancel",
+        proration_behavior="none",
+        phases=[phase_params],
+        idempotency_key=(
+            f"retreat-schedule-config-"
+            f"{subscription_id}-{installments}"
+        )
+    )
+
+    return schedule
+
 def create_retreat_checkout_session(reservation, payment_option):
 
     frontend_url = Config.FRONTEND_URL.rstrip("/")
-
+    print(
+    f"[RETREAT CHECKOUT] Frontend URL: {frontend_url}",
+    flush=True
+)
+    is_installment_plan = reservation.installments > 1
     metadata = {
         "purchase_type": "retreat",
         "reservation_id": str(reservation.id),
@@ -1482,7 +2850,7 @@ def create_retreat_checkout_session(reservation, payment_option):
             "quantity": 1
         }],
 
-        "mode": "payment",
+        "mode": "subscription" if is_installment_plan else "payment",
 
         "customer_email": reservation.customer_email,
 
@@ -1503,11 +2871,22 @@ def create_retreat_checkout_session(reservation, payment_option):
         "locale": reservation.language or "es",
 
         "allow_promotion_codes": True,
+        "expires_at": int(datetime.now().timestamp()) + (35 * 60),
 
-        "payment_intent_data": {
+        
+    }
+
+    if is_installment_plan:
+
+        checkout_params["subscription_data"] = {
             "metadata": metadata
         }
-    }
+
+    else:
+
+        checkout_params["payment_intent_data"] = {
+            "metadata": metadata
+        }
 
     return stripe.checkout.Session.create(
         **checkout_params,
@@ -1657,7 +3036,11 @@ def create_retreat_reservation():
                     "error": "La modalidad de pago todavía no está configurada"
                 }), 503
 
-            if payment_option.installments != 1:
+            if (payment_option.installments > 1
+                and os.getenv(
+                    "RETREAT_INSTALLMENTS_ENABLED", "false"
+                ).lower() != "true"
+            ):
                 return jsonify({
                     "error": "El pago fraccionado estará disponible próximamente"
                 }), 503
@@ -1668,7 +3051,8 @@ def create_retreat_reservation():
         now = datetime.utcnow()
 
         payment_deadline = (
-            event.date.date() - timedelta(days=15)
+            event.date.date()
+            - timedelta(days=RETREAT_PAYMENT_DEADLINE_DAYS)
         )
 
         last_payment_date = add_retreat_months(
@@ -1789,7 +3173,13 @@ def create_retreat_reservation():
 
             checkout_url = checkout_session.url
             
+        browser_token = (
+            create_retreat_browser_token(reservation)
+            if checkout_url else None
+        )
+
         response_data = {
+            "browser_token": browser_token,
             "message": "Inscripción guardada correctamente",
             "reservation_id": reservation.id,
             "status": reservation.status,
@@ -1802,7 +3192,9 @@ def create_retreat_reservation():
 
         db.session.commit()
 
-        return jsonify(response_data), 201
+        response = jsonify(response_data)
+        response.headers["Cache-Control"] = "no-store"
+        return response, 201
 
     except Exception as e:
         db.session.rollback()

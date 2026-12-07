@@ -2,6 +2,8 @@ import os
 import requests 
 from mailersend import emails 
 from dotenv import load_dotenv
+from pathlib import Path
+from jinja2 import Environment, FileSystemLoader, select_autoescape, StrictUndefined
 
 load_dotenv()
 
@@ -216,22 +218,23 @@ def send_ebook_download_email(to_email, download_link, language):
         print(f"ERROR al enviar email de descarga con MailerSend: {e}")
         return False
 
-def add_subscriber_to_mailerlite(email, first_name, last_name, group_id=None):
-    mailerlite_api_key = os.getenv("MAILERLITE_API_KEY")
-    if not mailerlite_api_key:
-        print("ERROR: MAILERLITE_API_KEY no configurada. No se puede añadir suscriptor a MailerLite.")
+def add_subscriber_to_mailerlite(
+    email, first_name, last_name, group_id=None
+):
+    api_key = os.getenv("MAILERLITE_API_KEY")
+
+    if not api_key:
+        print("ERROR: MAILERLITE_API_KEY no configurada.")
         return False
 
     headers = {
         "Content-Type": "application/json",
         "Accept": "application/json",
-        "Authorization": f"Bearer {mailerlite_api_key}"
+        "Authorization": f"Bearer {api_key}"
     }
 
-    URL = "https://connect.mailerlite.com/api/subscribers"
-   
     payload = {
-        "email": email,
+        "email": email.strip().lower(),
         "fields": {
             "name": first_name,
             "last_name": last_name
@@ -239,21 +242,40 @@ def add_subscriber_to_mailerlite(email, first_name, last_name, group_id=None):
     }
 
     if group_id:
-        payload["groups"] = [group_id]
+        payload["groups"] = [str(group_id)]
 
     try:
-        response = requests.post(URL, headers=headers, json=payload)
+        response = requests.post(
+            "https://connect.mailerlite.com/api/subscribers",
+            headers=headers,
+            json=payload,
+            timeout=10
+        )
+
         response.raise_for_status()
 
-        print(f"DEBUG: Suscriptor {email} enviado a MailerLite. Status Code: {response.status_code}")
+        print(
+            f"[MAILERLITE] Contacto sincronizado. "
+            f"Grupo: {group_id}. "
+            f"Status: {response.status_code}",
+            flush=True
+        )
+
         return True
+
     except requests.exceptions.RequestException as e:
-        print(f"ERROR al añadir suscriptor a MailerLite (RequestException): {e}")
-        if hasattr(e, 'response') and e.response is not None:
-            print(f"MailerLite API Response: {e.response.json()}")
-        return False
-    except Exception as e:
-        print(f"ERROR inesperado al añadir suscriptor a MailerLite: {e}")
+
+        status = (
+            e.response.status_code
+            if e.response is not None
+            else "Sin respuesta"
+        )
+
+        print(
+            f"[MAILERLITE] Error: {status}",
+            flush=True
+        )
+
         return False
         
 def get_subscriber_id_by_email(email):
@@ -323,3 +345,104 @@ def remove_subscriber_from_group(email, group_id):
         print(f"ERROR inesperado al remover suscriptor: {e}")
         return False
 
+def send_retreat_confirmation_email(to_email, template_data, language="es"):
+
+    api_key = os.getenv("MAILERSEND_API_KEY")
+    sender_email = os.getenv("MAILERSEND_SENDER_EMAIL")
+    sender_name = os.getenv(
+        "MAILERSEND_SENDER_NAME",
+        "The Women's Ground"
+    )
+
+    if not api_key or not sender_email:
+        print("ERROR: Configuración de MailerSend incompleta.")
+        return False
+
+    language = (language or "es").split("-")[0].lower()
+    language = "en" if language == "en" else "es"
+
+    try:
+
+        # Localizar la carpeta de plantillas
+        templates_dir = (
+            Path(__file__).resolve().parent / "email_templates"
+        )
+
+        # Configurar Jinja2
+        template_env = Environment(
+            loader=FileSystemLoader(str(templates_dir)),
+            autoescape=select_autoescape(["html", "xml"]),
+            undefined=StrictUndefined
+        )
+
+        # Seleccionar la plantilla según el idioma
+        template = template_env.get_template(
+            f"retreat_confirmation_{language}.html"
+        )
+
+        # Sustituir las variables por los datos de la reserva
+        html_content = template.render(**template_data)
+
+        subject = (
+            "¡Nos vamos de retiro! Tu plaza está confirmada"
+            if language == "es"
+            else "We're going on a retreat! Your spot is confirmed"
+        )
+
+        # Preparar el email
+        payload = {
+            "from": {
+                "email": sender_email,
+                "name": sender_name
+            },
+            "to": [
+                {
+                    "email": to_email
+                }
+            ],
+            "subject": subject,
+            "html": html_content,
+            "settings": {
+                "track_clicks": False,
+                "track_opens": False,
+                "track_content": False
+            }
+        }
+
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+        }
+
+        # Enviar mediante la API de MailerSend
+        response = requests.post(
+            "https://api.mailersend.com/v1/email",
+            headers=headers,
+            json=payload,
+            timeout=15
+        )
+
+        if response.status_code == 202:
+            print("Email de confirmación del retiro aceptado.")
+            return True
+
+        print(
+            "ERROR: MailerSend rechazó el email. "
+            f"Status: {response.status_code}"
+        )
+
+        print("Detalle del error:", response.text)
+
+        return False
+
+        return False
+
+    except Exception as e:
+
+        print(
+            "ERROR al enviar confirmación del retiro:",
+            type(e).__name__
+        )
+        print("Respuesta de MailerSend:", response.text)
+        return False

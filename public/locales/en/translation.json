@@ -419,5 +419,8 @@
   "eventinfo_privacy_disclaimer": "By clicking the button, you accept our <a href=\"/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Privacy policy</a>, and consent to receive information about this and other events.",
   "eventinfo_terms_link_text": "Terms and Conditions",
   "cta_main_reserve_spot": "Reserve your spot",
-  "form_placeholder_message_optional": "How can we help?"
+  "form_placeholder_message_optional": "How can we help?",
+   "retreat_label": "Creative Retreat for women",
+  "retreat_hero_title": "Five days to turn yourself",
+  "retreat_hero_accent": " into your favorite project."
 }

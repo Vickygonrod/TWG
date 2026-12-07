@@ -1,36 +1,31 @@
-  import i18n from 'i18next';
-  import { initReactI18next } from 'react-i18next';
-  import LanguageDetector from 'i18next-browser-languagedetector';
-  import HttpBackend from 'i18next-http-backend';
-
-
+ import i18n from 'i18next';
+import { initReactI18next } from 'react-i18next';
+import LanguageDetector from 'i18next-browser-languagedetector';
+import HttpBackend from 'i18next-http-backend';
 
 i18n
-  // Carga las traducciones a través de http (para archivos locales o remotos)
-  // Puedes eliminarlo si prefieres cargar todas las traducciones directamente en init()
   .use(HttpBackend)
-  // Detecta el idioma del usuario (ej. del navegador)
   .use(LanguageDetector)
-  // Pasa la instancia de i18n a react-i18next
   .use(initReactI18next)
-  // Inicializa i18next
   .init({
-    // Configuración para el backend HTTP
     backend: {
-      loadPath: '/locales/{{lng}}/translation.json', // Ruta donde se cargarán los archivos JSON
+      loadPath: '/locales/{{lng}}/{{ns}}.json',
     },
-    // Idioma por defecto si no se detecta uno o no está disponible
-    fallbackLng: 'es', // Español como idioma de respaldo
-    debug: true, // Desactiva el debug en producción
+
+    supportedLngs: ['es', 'en'],
+    load: 'languageOnly',
+    fallbackLng: 'es',
+
+    debug: import.meta.env.DEV,
+
     interpolation: {
-      escapeValue: false, // React ya escapa los valores para prevenir XSS
+      escapeValue: false,
     },
-    // Definir los namespaces (si no usas namespaces, puedes quitar esto o usar 'translation' por defecto)
-    ns: ['translation'], // Namespace por defecto. Puedes tener múltiples (ej. 'common', 'home', 'footer')
-    defaultNS: 'translation', // Namespace por defecto
+
+    ns: ['translation', 'retreat'],
+    defaultNS: 'translation',
+
     react: {
-      useSuspense: false, // Desactiva Suspense para la carga inicial si no estás configurada para ello
+      useSuspense: false,
     },
   });
-
-export default i18n;

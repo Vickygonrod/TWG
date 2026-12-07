@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
+import { RetreatIncluded } from "../components/RetreatIncluded.jsx";
+import { RetreatFAQ } from "../components/RetreatFAQ.jsx";
 
 import { RetreatHouse } from "../components/RetreatHouse.jsx";
 import { normalizeRoom, formatRetreatDates } from "../data/retreatRooms.js";
@@ -14,7 +16,7 @@ import { RetreatBookingForm } from "../components/RetreatBookingForm.jsx";
 export const RetreatRoom = () => {
 
     const { roomId } = useParams();
-    const { t, i18n } = useTranslation();
+    const { t, i18n } = useTranslation(["retreat", "translation"]);
 
     const { retreat, loading, error } = useRetreat();
     const rawRoom = retreat?.rooms.find(item => item.slug === roomId);
@@ -81,16 +83,16 @@ export const RetreatRoom = () => {
 
     const formatPrice = (cents, currency) => new Intl.NumberFormat(i18n.language || "es-ES", { style: "currency", currency }).format(cents / 100);
 
-    if (loading || error) return <main className="retreat-page retreat-room-page"><section><p role="status">{loading ? t("retreat_loading", "Cargando retiro…") : error}</p><Link to="/retiro">Volver al retiro</Link></section></main>;
+    if (loading || error) return <main className="retreat-page retreat-room-page"><section><p role="status">{loading ? t("retreat_loading", "Cargando retiro…") : error}</p><Link to="/retiro">{t("retreat_back", "Volver al retiro")}</Link></section></main>;
 
     if (!room) {
         return (
             <main className="retreat-page retreat-room-page">
                 <section>
-                    <h1>Habitación no encontrada</h1>
+                    <h1>{t("retreat_room_missing")}</h1>
 
                     <Link to="/retiro" className="retreat-button">
-                        Volver al retiro
+                        {t("retreat_back", "Volver al retiro")}
                     </Link>
                 </section>
             </main>
@@ -137,17 +139,15 @@ export const RetreatRoom = () => {
                             <div className="room-basic-info">
 
                                 <span>
-                                    {retreat.duration_days ?? "—"} días
+                                    {t("retreat_days_count", {count: retreat.duration_days ?? 0})}
                                 </span>
 
                                 <span>
-                                    {retreat.nights ?? "—"} noches
+                                    {t("retreat_nights_count", {count: retreat.nights ?? 0})}
                                 </span>
 
                                 <span>
-                                    {room.capacity} {room.capacity === 1
-                                        ? "persona"
-                                        : "personas"}
+                                    {t("retreat_persons", {count: room.capacity})}
                                 </span>
 
                             </div>
@@ -274,6 +274,7 @@ export const RetreatRoom = () => {
             </section>
 
 
+            <RetreatIncluded />
             {/* PRICES AND PAYMENT OPTIONS */}
 
             <section
@@ -300,6 +301,7 @@ export const RetreatRoom = () => {
 
                     </div>
 
+                    <p>{t("retreat_price_person")}</p>
                     <div className="row justify-content-center gy-4 room-payment-grid">
 
                         {paymentOptions.map(option => (
@@ -312,7 +314,7 @@ export const RetreatRoom = () => {
                                     {option.installments > 1 ? <>
                                         <p>{option.installments} {t("retreat_installments_label", "cuotas")}</p>
                                         {option.installment_amounts.map((amount, index) => <p key={index}>{index + 1}. {formatPrice(amount, option.currency)}</p>)}
-                                        <p className="room-payment-total">Total: {formatPrice(option.total_price, option.currency)}</p>
+                                        <p className="room-payment-total">{t("retreat_total")}: {formatPrice(option.total_price, option.currency)}</p>
                                     </> : <p>{t("retreat_one_payment", "Un solo pago")}</p>}
                                     <button type="button"
     className="retreat-button"
@@ -338,6 +340,7 @@ export const RetreatRoom = () => {
         paymentOption={selectedPaymentOption}
     />
 )}
+            <RetreatFAQ />
             <RetreatContact source={`Retiro creativo - ${room.name}`} />
 
             {/* PHOTO GALLERY */}
@@ -355,7 +358,7 @@ export const RetreatRoom = () => {
                     if (event.key === "ArrowRight") nextPhoto();
                     if (event.key === "ArrowLeft") previousPhoto();
                 }}
-                aria-label="Galería de fotografías"
+                aria-label={t("retreat_gallery_label", "Galería de fotografías")}
             >
 
                 {activePhoto !== null && gallery[activePhoto] && (
@@ -366,7 +369,7 @@ export const RetreatRoom = () => {
                             type="button"
                             className="room-gallery-close"
                             onClick={closeGallery}
-                            aria-label="Cerrar"
+                            aria-label={t("retreat_gallery_close", "Cerrar")}
                         >
                             ×
                         </button>
@@ -376,7 +379,7 @@ export const RetreatRoom = () => {
                                 type="button"
                                 className="room-gallery-prev"
                                 onClick={previousPhoto}
-                                aria-label="Foto anterior"
+                                aria-label={t("retreat_gallery_previous", "Anterior")}
                             >
                                 ‹
                             </button>
@@ -392,7 +395,7 @@ export const RetreatRoom = () => {
                                 type="button"
                                 className="room-gallery-next"
                                 onClick={nextPhoto}
-                                aria-label="Siguiente foto"
+                                aria-label={t("retreat_gallery_next", "Siguiente")}
                             >
                                 ›
                             </button>

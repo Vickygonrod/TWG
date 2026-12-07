@@ -419,6 +419,10 @@
   "eventinfo_privacy_disclaimer": "Al hacer clic en el botón, aceptas nuestra <a href=\"/privacy\" target=\"_blank\" rel=\"noopener noreferrer\">Política de Privacidad</a>, y consientes recibir información sobre este y otros eventos.",
   "eventinfo_terms_link_text": "Términos y Condiciones",
   "cta_main_reserve_spot": "Reserva tu plaza",
-  "form_placeholder_message_optional": "¿Cómo te podemos ayudar? (opcional)"
+  "form_placeholder_message_optional": "¿Cómo te podemos ayudar? (opcional)",
+  "retreat_label": "Retiro creativo para mujeres",
+  "retreat_hero_title": "Cinco días para hacer de tí",
+  "retreat_hero_accent": " tu proyecto favorito."
+
 
 }

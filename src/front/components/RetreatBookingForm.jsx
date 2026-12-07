@@ -93,6 +93,16 @@ export const RetreatBookingForm = ({
             );
 
             if (response.data.checkout_url) {
+                try {
+                    if (response.data.browser_token) {
+                        sessionStorage.setItem(
+                            `retreat-browser-${response.data.reservation_id}`,
+                            response.data.browser_token
+                        );
+                    }
+                } catch {
+                    // El enlace por email sigue disponible.
+                }
                 window.location.href = response.data.checkout_url;
                 return;
             }

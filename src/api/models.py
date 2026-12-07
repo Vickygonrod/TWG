@@ -150,12 +150,19 @@ class RetreatDetails(db.Model):
     room_type_2_name = db.Column(db.String(255), nullable=True)
     room_type_2_price = db.Column(db.Float, nullable=True)
 
+    # Contenido bilingüe
+    house_description_en = db.Column(db.Text, nullable=True)
+
+    
+
     # Relación con las habitaciones
     rooms = db.relationship(
         'RetreatRoom',
         backref='retreat',
         lazy=True
     )
+
+    
 
     def __repr__(self):
         return f'<RetreatDetails for Event ID: {self.event_id}>'
@@ -169,6 +176,7 @@ class RetreatDetails(db.Model):
             "nights": self.nights,
             "house_name": self.house_name,
             "house_description": self.house_description,
+            "house_description_en": self.house_description_en,
 
             # Compatibilidad
             "room_type_1_name": self.room_type_1_name,
@@ -182,6 +190,8 @@ class RetreatDetails(db.Model):
                 if room.is_active
             ]
         }
+
+
 
 class RetreatRoom(db.Model):
     __tablename__ = 'retreat_rooms'
@@ -219,6 +229,12 @@ class RetreatRoom(db.Model):
     image_url = db.Column(db.String(500), nullable=True)
     second_image_url = db.Column(db.String(500), nullable=True)
     third_image_url = db.Column(db.String(500), nullable=True)
+
+    # Traducciones al inglés
+    name_en = db.Column(db.String(255), nullable=True)
+    subtitle_en = db.Column(db.String(255), nullable=True)
+    description_en = db.Column(db.Text, nullable=True)
+    bed_type_en = db.Column(db.String(255), nullable=True)  
 
     # Visibilidad y orden
     is_active = db.Column(
@@ -290,6 +306,10 @@ class RetreatRoom(db.Model):
             "image_url": self.image_url,
             "second_image_url": self.second_image_url,
             "third_image_url": self.third_image_url,
+            "name_en": self.name_en,
+            "subtitle_en": self.subtitle_en,
+            "description_en": self.description_en,
+            "bed_type_en": self.bed_type_en,
             "is_active": self.is_active,
             "priority_order": self.priority_order,
             "payment_options": [
@@ -432,6 +452,11 @@ class Event(db.Model):
     fifth_image_url = db.Column(db.String(500), nullable=True)
     priority_order = db.Column(db.Integer, default=999, nullable=False)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
+    # Traducciones al inglés
+    name_en = db.Column(db.String(255), nullable=True)
+    short_description_en = db.Column(db.String(500), nullable=True)
+    long_description_en = db.Column(db.Text, nullable=True)
+    location_en = db.Column(db.String(255), nullable=True)
     
     stripe_price_id = db.Column(db.String(255), nullable=True, default=None)
     mailerlite_group_id = db.Column(db.String(255), nullable=True)
@@ -475,6 +500,10 @@ class Event(db.Model):
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "retreat_details": self.retreat_details.serialize() if self.retreat_details else None,
             "photos": [photo.serialize() for photo in self.photos],
+            "name_en": self.name_en,
+            "short_description_en": self.short_description_en,
+            "long_description_en": self.long_description_en,
+            "location_en": self.location_en,
             "stripe_price_id": self.stripe_price_id,
             "mailerlite_group_id": self.mailerlite_group_id
         }
@@ -543,6 +572,26 @@ class Reservation(db.Model):
 
     health_consent_at = db.Column(db.DateTime, nullable=True)
     health_consent_version = db.Column(db.String(50), nullable=True)
+
+    # Retreat welcome form
+
+    welcome_token_hash = db.Column(
+        db.String(64),
+        unique=True,
+        nullable=True
+    )
+
+    welcome_token_expires_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    welcome_completed_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    confirmation_email_sent_at = db.Column(db.DateTime, nullable=True)
 
     # Condiciones de reserva
     terms_accepted_at = db.Column(db.DateTime, nullable=True)

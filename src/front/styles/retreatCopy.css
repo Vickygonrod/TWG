@@ -1,0 +1,104 @@
+/* Landing: layout and hierarchy. Shared blocks also apply to room pages. */
+.retreat-page.retreat-landing-page .retreat-section,
+.retreat-page.retreat-landing-page .retreat-final-cta {
+    min-height: 0;
+    padding: 42px 16px;
+}
+.retreat-page.retreat-landing-page .retreat-hero { padding: 42px 16px 24px; }
+.retreat-page.retreat-landing-page .retreat-hero h1.retreat-emotional-title {
+    font-size: clamp(2rem, 3.5vw, 3.35rem);
+    line-height: 1.12;
+    margin: 0 0 18px;
+}
+.retreat-page.retreat-landing-page .retreat-hero h1 em { font: inherit; font-style: italic; color: var(--rt-wine); }
+.retreat-page.retreat-landing-page .retreat-hero .retreat-eyebrow {
+    font: 700 .78rem/1.5 'DM Sans', sans-serif;
+    letter-spacing: .1em; color: #367d7d;
+}
+.retreat-page.retreat-landing-page section h2 { font-size: clamp(1.65rem, 2.65vw, 2.35rem); line-height: 1.2; margin-bottom: 14px; }
+.retreat-page.retreat-landing-page section h3 { font-size: clamp(1.15rem, 1.8vw, 1.55rem); line-height: 1.25; margin-bottom: 10px; }
+.retreat-page.retreat-landing-page .retreat-section-heading { margin: 0 auto 24px; max-width: 760px; }
+.retreat-page.retreat-landing-page .retreat-section-heading > p:last-child { margin-bottom: 0; }
+.retreat-page.retreat-landing-page .retreat-subheading { margin-top: 24px; }
+.retreat-page.retreat-landing-page .retreat-subheading h2 { font-size: clamp(1.4rem, 2.2vw, 1.85rem); }
+.retreat-page.retreat-landing-page .retreat-experience,
+.retreat-page.retreat-landing-page .retreat-benefits,
+.retreat-page.retreat-landing-page .retreat-founder { background: #fff; }
+.retreat-page.retreat-landing-page .retreat-day,
+.retreat-page.retreat-landing-page .retreat-rooms { background: #eaf5f6; }
+.retreat-page.retreat-landing-page .retreat-house { background: #fce5ed; }
+.retreat-page.retreat-landing-page .retreat-house-name { margin-top: 24px; }
+.retreat-page.retreat-landing-page .retreat-for-whom { max-width: 720px; margin: 26px auto 0; padding-top: 22px; border-top: 1px solid #e6d8df; }
+.retreat-page.retreat-landing-page .retreat-for-whom p { margin-bottom: 0; }
+.retreat-page.retreat-landing-page .retreat-founder-text { text-align: left; padding: 12px 30px; }
+.retreat-page.retreat-landing-page .retreat-founder-text p { margin-bottom: 0; }
+.retreat-page.retreat-landing-page .retreat-founder-photo { aspect-ratio: 3 / 4; max-width: 290px; margin: auto; border-radius: 4px; overflow: hidden; background: #fce5ed; }
+.retreat-page.retreat-landing-page .retreat-founder-photo img { width: 100%; height: 100%; object-fit: cover; }
+.retreat-page.retreat-landing-page .retreat-founder-photo img[hidden] { display: none; }
+/* Included and excluded: aligned rows, no default bullets. */
+.retreat-page section.retreat-inclusions { background: #fff; min-height: 0; padding: 42px 16px; }
+.retreat-page .retreat-inclusions .retreat-container { max-width: 960px; }
+.retreat-page .retreat-inclusions .retreat-inclusion-card {
+    height: 100%; padding: 24px; border-radius: 4px; text-align: left;
+}
+.retreat-page .retreat-inclusions .retreat-included-card { background: #eaf5f6; }
+.retreat-page .retreat-inclusions .retreat-excluded-card { background: #fce5ed; }
+.retreat-page .retreat-inclusions .retreat-inclusion-card h3 { font-size: 1.45rem; text-align: left; margin: 0 0 12px; }
+.retreat-page .retreat-inclusions .retreat-inclusion-card ul { list-style: none; padding: 0; margin: 0; }
+.retreat-page .retreat-inclusions .retreat-inclusion-card li {
+    display: flex; gap: 12px; align-items: baseline; text-align: left; padding: 12px 0;
+    border-bottom: 1px solid rgba(121,13,61,.13); color: var(--rt-text, #40333b);
+    font: 400 1rem/1.5 'DM Sans', sans-serif;
+}
+.retreat-page .retreat-inclusions .retreat-inclusion-card li:last-child { border-bottom: 0; }
+.retreat-page .retreat-inclusions .retreat-inclusion-card li span { font: inherit; color: inherit; }
+.retreat-page .retreat-inclusions .retreat-inclusion-card .retreat-list-icon { flex: 0 0 22px; font-size: 1.35rem; font-weight: 700; color: #367d7d; }
+.retreat-page .retreat-inclusions .retreat-excluded-card .retreat-list-icon { color: #790d3d; }
+.retreat-page section.retreat-faq { background: #eaf5f6; min-height: 0; padding: 42px 16px; }
+.retreat-page .retreat-faq .retreat-faq-list { width: 100%; max-width: 760px; margin: 24px auto 0; text-align: left; }
+.retreat-page .retreat-faq .retreat-faq-list details { border-bottom: 1px solid #badadc; padding: 0; }
+.retreat-page .retreat-faq .retreat-faq-list summary {
+    list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    padding: 16px 0; cursor: pointer; text-align: left;
+    font: 600 1.05rem/1.5 'DM Sans', sans-serif; color: #790d3d;
+}
+.retreat-page .retreat-faq .retreat-faq-list summary span { font: inherit; color: inherit; }
+.retreat-page .retreat-faq summary::-webkit-details-marker { display: none; }
+.retreat-page .retreat-faq summary::after { content: "+"; flex: 0 0 24px; text-align: center; font-size: 1.5rem; color: #367d7d; }
+.retreat-page .retreat-faq details[open] summary::after { content: "−"; }
+.retreat-page .retreat-faq details p { font: 400 1rem/1.65 'DM Sans', sans-serif; margin: 0 32px 16px 0; text-align: left; }
+.retreat-page.retreat-landing-page .retreat-final-cta { background: #fff; }
+@media (max-width: 767px) {
+    .retreat-page.retreat-landing-page .retreat-section,
+    .retreat-page.retreat-landing-page .retreat-final-cta,
+    .retreat-page section.retreat-inclusions,
+    .retreat-page section.retreat-faq { padding: 30px 14px; }
+    .retreat-page.retreat-landing-page .retreat-founder-text { padding: 0 16px; text-align: center; }
+    .retreat-page.retreat-landing-page .retreat-founder-photo { max-width: 230px; }
+    .retreat-page .retreat-inclusions .retreat-inclusion-card { padding: 18px; }
+}
+
+/* New horizontal photos: reserve space before the files are added. */
+.retreat-page.retreat-landing-page .retreat-section-photo {
+    width: 100%;
+    max-width: 760px;
+    aspect-ratio:  16 / 7;
+    margin: 22px auto;
+    background: #eaf5f6;
+    border-radius: 4px;
+    overflow: hidden;
+}
+.retreat-page.retreat-landing-page .retreat-section-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 0;
+}
+.retreat-page.retreat-landing-page .retreat-section-photo img[hidden] { display: none; }
+@media (max-width: 767px) {
+    .retreat-page.retreat-landing-page .retreat-section-photo {
+        aspect-ratio:  4 / 3;
+        margin: 16px auto;
+    }
+}
