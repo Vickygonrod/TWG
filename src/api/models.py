@@ -332,6 +332,7 @@ class RetreatPaymentOption(db.Model):
     )
 
     name = db.Column(db.String(255), nullable=False)
+    name_en = db.Column(db.String(255), nullable=True)
 
     # 1 = pago único
     # 2 = dos cuotas
@@ -421,6 +422,7 @@ class RetreatPaymentOption(db.Model):
             "id": self.id,
             "room_id": self.room_id,
             "name": self.name,
+            "name_en": self.name_en,
             "installments": self.installments,
             "total_price": self.total_price,
             "installment_amounts": self.installment_amounts,

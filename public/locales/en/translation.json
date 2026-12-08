@@ -527,5 +527,6 @@
   "retreat_payment_single": "Single payment",
   "retreat_payment_installments": "{{count}} monthly installments",
   "retreat_contact_popup_title": "Let's talk",
-  "retreat_contact_popup_description": "Share your questions about our Creative Retreat and we'll get back to you as soon as possible!"
+  "retreat_contact_popup_description": "Share your questions about our Creative Retreat and we'll get back to you as soon as possible!",
+  "navbar_retreat": "Retreat"
 }

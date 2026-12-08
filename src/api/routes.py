@@ -1702,6 +1702,7 @@ def get_retreat_confirmation():
 
             "room": {
                 "name": room.name,
+                "name_en": room.name_en,
                 "slug": room.slug,
                 "image_url": room.image_url
             },
@@ -1710,6 +1711,7 @@ def get_retreat_confirmation():
 
             "payment": {
                 "name": payment_option.name if payment_option else None,
+                "name_en": payment_option.name_en if payment_option else None,
                 "installments": reservation.installments,
                 "total_amount": reservation.total_amount,
                 "amount_paid": reservation.amount_paid,

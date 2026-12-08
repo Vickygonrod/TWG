@@ -44,6 +44,9 @@ export const Navbar = () => {
                 {/* Contenido del menú colapsable */}
                 <div className={`${isNavCollapsed ? 'collapse' : ''} navbar-collapse justify-content-end`} id="navbarNav">
                     <div className="navbar-nav"> {/* Usamos navbar-nav para agrupar los enlaces */}
+                        <Link to="/retiro" className="nav-link"> {/* nav-link para estilos de Bootstrap */}
+                            <span className="text">{t('navbar_retreat')}</span>
+                        </Link>
                         <Link to="/ebook" className="nav-link"> {/* nav-link para estilos de Bootstrap */}
                             <span className="text">{t('navbar')}</span>
                         </Link>

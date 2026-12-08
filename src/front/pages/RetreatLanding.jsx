@@ -20,13 +20,13 @@ import { Link } from "react-router-dom";
 import imaginateaqui from "../images/imaginateaqui.jpeg";
 import benefits from "../images/benefits.png";
 import lalaja from "../images/lalaja.jpg";
-import victoria from "../images/victoriatest.jpeg";
+import victoria from "../images/victoriatwg.jpg";
 
 
 
 
 import { useRetreat } from "../hooks/useRetreat.js";
-import { normalizeRoom, formatRetreatDates } from "../data/retreatRooms.js";
+import { localizeRoom, formatRetreatDates } from "../data/retreatRooms.js";
 
 export const RetreatLanding = () => {
     const { t, i18n } = useTranslation(["retreat", "translation"]);
@@ -117,7 +117,9 @@ export const RetreatLanding = () => {
         }
     ];
 
-    const rooms = (retreat?.rooms || []).map(normalizeRoom);
+    const rooms = (retreat?.rooms || []).map(
+        room => localizeRoom(room, i18n.language)
+    );
 
     const [extraPhotos, setExtraPhotos] = useState([]);
     const gallery = [

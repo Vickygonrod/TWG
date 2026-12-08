@@ -47,3 +47,36 @@ export const formatRetreatDates = (retreat, locale) => {
         retreat.end_date
     ].filter(Boolean).map(format).join(" – ");
 };
+
+export function localizeRoom(room, language = "es") {
+    const isEnglish = language.toLowerCase().startsWith("en");
+
+    const translatedRoom = {
+        ...room,
+
+        name: isEnglish
+            ? room.name_en || room.name
+            : room.name,
+
+        subtitle: isEnglish
+            ? room.subtitle_en || room.subtitle
+            : room.subtitle,
+
+        description: isEnglish
+            ? room.description_en || room.description
+            : room.description,
+
+        bed_type: isEnglish
+            ? room.bed_type_en || room.bed_type
+            : room.bed_type,
+
+        payment_options: (room.payment_options || []).map(option => ({
+            ...option,
+            name: isEnglish
+                ? option.name_en || option.name
+                : option.name
+        }))
+    };
+
+    return normalizeRoom(translatedRoom);
+}

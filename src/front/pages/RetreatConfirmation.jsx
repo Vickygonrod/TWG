@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -73,6 +74,7 @@ export const RetreatConfirmation = () => {
                     } catch {
                         setBrowserToken(null);
                     }
+
                     setReservation(data);
                     setStatus("confirmed");
                     return;
@@ -227,6 +229,30 @@ export const RetreatConfirmation = () => {
 
     const { event, room, payment } = reservation;
 
+    // TRADUCCIONES DE LOS DATOS DEL BACKEND
+
+    const isEnglish = (i18n.language || "es")
+        .toLowerCase()
+        .startsWith("en");
+
+    const roomName = isEnglish
+        ? room.name_en || t(
+            `retreat_room_${room.slug}_name`,
+            { defaultValue: room.name }
+        )
+        : room.name;
+
+    const defaultPaymentName = payment.installments === 1
+        ? t("retreat_payment_single", "Pago único")
+        : t("retreat_payment_installments", {
+            count: payment.installments,
+            defaultValue: "{{count}} cuotas mensuales"
+        });
+
+    const paymentName = isEnglish
+        ? payment.name_en || defaultPaymentName
+        : payment.name || defaultPaymentName;
+
     return (
 
         <main className="retreat-page retreat-confirmation-page">
@@ -279,7 +305,7 @@ export const RetreatConfirmation = () => {
                         <img
                             className="confirmation-room-image"
                             src={room.image_url}
-                            alt={room.name}
+                            alt={roomName}
                         />
                     )}
 
@@ -321,12 +347,7 @@ export const RetreatConfirmation = () => {
                         <div className="confirmation-detail-row">
                             <span>🛏️</span>
                             <div>
-                                <h3>
-                                    {t(
-                                        `retreat_room_${room.slug}_name`,
-                                        { defaultValue: room.name }
-                                    )}
-                                </h3>
+                                <h3>{roomName}</h3>
                                 <p>
                                     {reservation.participants_count}{" "}
                                     {t(
@@ -340,15 +361,7 @@ export const RetreatConfirmation = () => {
                         <div className="confirmation-detail-row">
                             <span>💳</span>
                             <div>
-                                <h3>
-                                    {payment.installments === 1
-                                        ? t("retreat_payment_single", "Pago único")
-                                        : t("retreat_payment_installments", {
-                                            count: payment.installments,
-                                            defaultValue: "{{count}} cuotas mensuales"
-                                        })
-                                    }
-                                </h3>
+                                <h3>{paymentName}</h3>
                                 <p>
                                     {t(
                                         "retreat_confirmation_paid",
@@ -422,24 +435,38 @@ export const RetreatConfirmation = () => {
                 </p>
 
                 {browserToken && !showWelcome && (
-                    <button type="button" className="confirmation-button"
-                        onClick={() => setShowWelcome(true)}>
-                        {t("retreat_confirmation_complete_profile", "Completar mi perfil")}
+                    <button
+                        type="button"
+                        className="confirmation-button"
+                        onClick={() => setShowWelcome(true)}
+                    >
+                        {t(
+                            "retreat_confirmation_complete_profile",
+                            "Completar mi perfil"
+                        )}
                     </button>
                 )}
 
                 {!showWelcome && (
                     <p style={{ marginTop: "20px" }}>
-                        {t("retreat_confirmation_email_link", "También puedes completar tu perfil más adelante desde el enlace personal de tu email de confirmación.")}
+                        {t(
+                            "retreat_confirmation_email_link",
+                            "También puedes completar tu perfil más adelante desde el enlace personal de tu email de confirmación."
+                        )}
                     </p>
                 )}
 
                 {showWelcome && browserToken ? (
-                    <RetreatWelcomeForm token={browserToken}
-                        onClose={() => setShowWelcome(false)} />
+                    <RetreatWelcomeForm
+                        token={browserToken}
+                        onClose={() => setShowWelcome(false)}
+                    />
                 ) : (
                     <Link to="/retiro" className="confirmation-button">
-                        {t("retreat_confirmation_back", "Volver al retiro")}
+                        {t(
+                            "retreat_confirmation_back",
+                            "Volver al retiro"
+                        )}
                     </Link>
                 )}
 

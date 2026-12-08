@@ -5,7 +5,7 @@ import { RetreatIncluded } from "../components/RetreatIncluded.jsx";
 import { RetreatFAQ } from "../components/RetreatFAQ.jsx";
 
 import { RetreatHouse } from "../components/RetreatHouse.jsx";
-import { normalizeRoom, formatRetreatDates } from "../data/retreatRooms.js";
+import { localizeRoom, formatRetreatDates } from "../data/retreatRooms.js";
 import { useRetreat } from "../hooks/useRetreat.js";
 
 import "../styles/retreatStyle.css";
@@ -20,7 +20,9 @@ export const RetreatRoom = () => {
 
     const { retreat, loading, error } = useRetreat();
     const rawRoom = retreat?.rooms.find(item => item.slug === roomId);
-    const room = rawRoom ? normalizeRoom(rawRoom) : null;
+    const room = rawRoom
+        ? localizeRoom(rawRoom, i18n.language)
+        : null;
 
     const [gallery, setGallery] = useState([]);
     const [activePhoto, setActivePhoto] = useState(null);
@@ -102,6 +104,7 @@ export const RetreatRoom = () => {
     const paymentOptions = [...(room.payment_options || [])].filter(option => option.is_active).sort((a, b) => a.installments - b.installments);
     const features = [room.bed_type, room.private_bathroom === true ? t("retreat_private_bathroom", "Baño privado") : room.private_bathroom === false ? t("retreat_shared_bathroom", "Baño no privado") : null].filter(Boolean);
 
+    
     return (
         <main className="retreat-page retreat-room-page">
 
@@ -337,7 +340,11 @@ export const RetreatRoom = () => {
         key={`${room.id}-${selectedPaymentOption.id}`}
         retreat={retreat}
         room={room}
-        paymentOption={selectedPaymentOption}
+        paymentOption={
+            paymentOptions.find(
+                option => option.id === selectedPaymentOption.id
+            ) || selectedPaymentOption
+        }
     />
 )}
             <RetreatFAQ />
