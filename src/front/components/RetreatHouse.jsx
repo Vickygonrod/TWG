@@ -1,9 +1,9 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
 
-import houseImage from "../images/terraza.png";
-import terraceImage from "../images/azotea.png";
-import livingRoomImage from "../images/livingroom.png";
+import houseImage from "../images/Surfhouse_3.jpeg";
+import terraceImage from "../images/Surfhouse_5.jpeg";
+import livingRoomImage from "../images/Surfhouse_2.jpeg";
 
 export const RetreatHouse = ({ retreat, onImageClick }) => {
     const { t } = useTranslation();
@@ -40,12 +40,7 @@ export const RetreatHouse = ({ retreat, onImageClick }) => {
                         )}
                     </h2>
 
-                    <p>
-                        {retreat?.house_description || t(
-                            "retreat_house_description",
-                            "Un lugar para sentirnos en casa, disfrutar juntas y encontrar nuestros propios rincones de inspiración."
-                        )}
-                    </p>
+                  
 
                 </div>
 
