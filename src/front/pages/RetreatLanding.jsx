@@ -6,7 +6,7 @@ import { RetreatContact } from "../components/RetreatContact.jsx";
 import "../styles/retreatStyle.css";
 import "../styles/retreatCopy.css";
 import heroImage from "../images/eventoplaya.png";
-import playImage from "../images/yogaplaya.jpg";
+import playImage from "../images/picotea.jpg";
 import moveImage from "../images/clasedeyogajuntoalmar.png";
 import createImage from "../images/arte.jpg";
 import dayImage from "../images/breatheflow.jpg";
@@ -17,6 +17,10 @@ import privateRoomImage from "../images/habIndi.png";
 import doubleRoomImage  from "../images/hab2.png";
 import sharedRoomImage from "../images/hab4.png";
 import { Link } from "react-router-dom";
+import imaginateaqui from "../images/imaginateaqui.jpeg";
+import benefits from "../images/benefits.png";
+import lalaja from "../images/lalaja.jpg";
+import victoria from "../images/victoriatest.jpeg";
 
 
 
@@ -32,6 +36,7 @@ export const RetreatLanding = () => {
     // Sustituir por las imágenes reales del retiro.
    const images = {
     hero: retreat?.image_url || heroImage,
+    imaginateaqui: imaginateaqui,
     play: playImage,
     move: moveImage,
     create: createImage,
@@ -41,7 +46,10 @@ export const RetreatLanding = () => {
     livingRoom: livingRoomImage,
     roomPrivate: privateRoomImage,
     roomDouble: doubleRoomImage,
-    roomShared: sharedRoomImage
+    roomShared: sharedRoomImage,
+    benefits: benefits,
+    grancanaria: lalaja,
+    victoria: victoria
 };
 
     const activities = [
@@ -113,14 +121,55 @@ export const RetreatLanding = () => {
 
     const [extraPhotos, setExtraPhotos] = useState([]);
     const gallery = [
-        { src: images.hero, caption: t("retreat_gallery_hero", "El espíritu de nuestro retiro creativo.") },
-        ...activities.map(a => ({ src: a.image, caption: `${a.title} ${a.description}` })),
-        { src: images.day, caption: t("retreat_gallery_day", "Un momento para respirar y disfrutar a tu ritmo.") },
-        { src: images.house, caption: t("retreat_gallery_house", "La terraza de nuestra casa.") },
-        { src: images.terrace, caption: t("retreat_gallery_terrace", "La azotea del alojamiento.") },
-        { src: images.livingRoom, caption: t("retreat_gallery_living", "El salón y las zonas comunes.") },
+        {
+            src: images.hero,
+            caption: t("retreat_gallery_hero", "El espíritu de nuestro retiro creativo.")
+        },
+        {
+            src: images.imaginateaqui,
+            caption: t("retreat_gallery_imagine", "Imagínate disfrutando de unos días para ti.")
+        },
+
+        ...activities.map(a => ({
+            src: a.image,
+            caption: `${a.title} ${a.description}`
+        })),
+
+        {
+            src: images.day,
+            caption: t("retreat_gallery_day", "Un momento para respirar y disfrutar a tu ritmo.")
+        },
+        {
+            src: images.benefits,
+            caption: t("retreat_gallery_benefits", "Inspiración, conexión y ligereza.")
+        },
+        {
+            src: images.grancanaria,
+            caption: t("retreat_gallery_destination", "Gran Canaria, nuestro rincón junto al mar.")
+        },
+        {
+            src: images.house,
+            caption: t("retreat_gallery_house", "La terraza de nuestra casa.")
+        },
+        {
+            src: images.terrace,
+            caption: t("retreat_gallery_terrace", "La azotea del alojamiento.")
+        },
+        {
+            src: images.livingRoom,
+            caption: t("retreat_gallery_living", "El salón y las zonas comunes.")
+        },
+        {
+            src: images.victoria,
+            caption: t("retreat_gallery_founder", "Victoria González, fundadora de The Women's Ground.")
+        },
+
         ...rooms.flatMap(r => r.gallery),
-        ...extraPhotos.map(photo => ({ src: photo.src, caption: t(photo.captionKey) }))
+
+        ...extraPhotos.map(photo => ({
+            src: photo.src,
+            caption: t(photo.captionKey)
+        }))
     ];
     const [activePhoto, setActivePhoto] = useState(null);
     const dialogRef = useRef(null);
@@ -216,7 +265,9 @@ export const RetreatLanding = () => {
                             </span>
                             <h2>{t("retreat_imagine_title")}</h2>
                             <p>{t("retreat_imagine_text")}</p>
-                            {sectionPhoto("retreat-imaginate.jpg", "retreat_imagine_title")}
+                                <img {...photoProps(images.imaginateaqui)} src={images.imaginateaqui} alt={t("retreat_imagine_title", "El lugar del retiro")} fetchPriority="high" />
+
+        
                             <div className="retreat-subheading">
 
                             <h2>
@@ -340,7 +391,8 @@ export const RetreatLanding = () => {
                                 </p>
                             </div>
                         </div>
-                        {sectionPhoto("retreat-beneficios.jpg", "retreat_benefits_title")}
+                        <img {...photoProps(images.benefits)} src={images.benefits} alt={t("retreat_benefits_title", "Beneficios")} fetchPriority="high" />
+
                         <div className="retreat-for-whom">
                             <h3>{t("retreat_for_title")}</h3>
                             <p>{t("retreat_for_text")}</p>
@@ -359,7 +411,7 @@ export const RetreatLanding = () => {
                             </span>
                             <h2>{t("retreat_destination")}</h2>
                             <p>{t("retreat_destination_text")}</p>
-                            {sectionPhoto("retreat-gran-canaria.jpg", "retreat_destination")}
+                            <img {...photoProps(images.grancanaria)} src={images.grancanaria} alt={t("retreat_destination", "Gran Canaria")} fetchPriority="high" />
 
                             <h3 className="retreat-house-name">
                                 {retreat.house_name || t("retreat_house_title_generic", "Nuestra casa durante el retiro.")}
@@ -391,7 +443,7 @@ export const RetreatLanding = () => {
                             </div>
                             <div className="col-12 col-md-4">
                                 <div className="retreat-founder-photo">
-                                    <img src="/retreat-victoria.jpg" alt="Victoria González" loading="lazy"
+                                    <img {...photoProps(images.victoria)} src={images.victoria} alt={t("retreat_founder_alt", "Victoria González")} loading="lazy"
                                         onError={e => { e.currentTarget.hidden = true; }} />
                                 </div>
                             </div>
