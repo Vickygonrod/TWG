@@ -4,6 +4,7 @@ from sqlalchemy import String, Boolean
 from sqlalchemy.orm import Mapped, mapped_column
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
+import secrets
 
 db = SQLAlchemy()
 
@@ -529,10 +530,18 @@ class Photo(db.Model):
             "created_at": self.created_at.isoformat()
         }
 
+def generate_booking_reference():
+    return f"TWG-{secrets.token_hex(6).upper()}"
 
 # Nuevo modelo para manejar las reservas del formulario que creamos
 class Reservation(db.Model):
     id = db.Column(db.Integer, primary_key=True)
+    booking_reference = db.Column(
+        db.String(16),
+        unique=True,
+        nullable=False,
+        default=generate_booking_reference
+    )
     stripe_checkout_session_id = db.Column(db.String(255), nullable=True) # ID de la sesión de Stripe
     event_id = db.Column(db.Integer, db.ForeignKey('event.id'), nullable=False)
     customer_name = db.Column(db.String(120), nullable=False) # Renombrado de 'name'
@@ -615,6 +624,7 @@ class Reservation(db.Model):
     def serialize(self):
         return {
             "id": self.id,
+            "booking_reference": self.booking_reference,
             "stripe_checkout_session_id": self.stripe_checkout_session_id,
             "event_id": self.event_id,
             "customer_name": self.customer_name,

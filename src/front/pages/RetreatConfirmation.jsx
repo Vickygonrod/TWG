@@ -289,7 +289,7 @@ export const RetreatConfirmation = () => {
                             {t(
                                 "retreat_confirmation_reference",
                                 "RESERVA"
-                            )} #{reservation.reservation_id}
+                            )} {reservation.booking_reference}
                         </div>
 
                         <div className="confirmation-detail-row">

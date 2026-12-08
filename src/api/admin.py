@@ -341,6 +341,7 @@ class ReservationView(ReadOnlyView):
         'created_at',
         "welcome_completed_at",
         'confirmation_email_sent_at',
+        'booking_reference'
     ]
 
     # -------------------------------------------------
@@ -366,6 +367,7 @@ class ReservationView(ReadOnlyView):
         'expires_at',
         'confirmed_at',
         'confirmation_email_sent_at',
+        'booking_reference'
 
         # Información de pago
         'total_amount',
@@ -401,7 +403,8 @@ class ReservationView(ReadOnlyView):
 
     column_searchable_list = [
         'customer_name',
-        'customer_email'
+        'customer_email',
+        'booking_reference'
     ]
 
     column_filters = [
@@ -429,6 +432,7 @@ class ReservationView(ReadOnlyView):
         'language': 'Idioma',
 
         # Reserva
+        'booking_reference': 'Referencia de reserva',
         'event': 'Evento',
         'retreat_room': 'Habitación',
         'payment_option': 'Modalidad de pago',

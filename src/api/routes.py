@@ -1293,6 +1293,7 @@ def send_retreat_booking_confirmation(reservation_id):
             "first_name": reservation.customer_name.split()[0],
 
             "reservation_id": reservation.id,
+            "booking_reference": reservation.booking_reference,
 
             "retreat_name": event.name,
 
@@ -1678,9 +1679,10 @@ def get_retreat_confirmation():
         return jsonify({
 
             "reservation_id": reservation.id,
+            "booking_reference": reservation.booking_reference,
 
             "status": reservation.status,
-            "payment_status": reservation.payment_status,
+            "payment_status": reservation.payment_status,   
 
             "event": {
                 "name": event.name,
@@ -2835,6 +2837,7 @@ def create_retreat_checkout_session(reservation, payment_option):
     metadata = {
         "purchase_type": "retreat",
         "reservation_id": str(reservation.id),
+        "booking_reference": reservation.booking_reference,
         "event_id": str(reservation.event_id),
         "room_id": str(reservation.retreat_room_id),
         "payment_option_id": str(payment_option.id),
@@ -2890,7 +2893,7 @@ def create_retreat_checkout_session(reservation, payment_option):
 
     return stripe.checkout.Session.create(
         **checkout_params,
-        idempotency_key=f"retreat-checkout-{reservation.id}"
+        idempotency_key=f"retreat-checkout-{reservation.booking_reference}"
     )
 
 @api.route('/retreats/reservations', methods=['POST'])
@@ -3182,6 +3185,7 @@ def create_retreat_reservation():
             "browser_token": browser_token,
             "message": "Inscripción guardada correctamente",
             "reservation_id": reservation.id,
+            "booking_reference": reservation.booking_reference,
             "status": reservation.status,
             "total_amount": reservation.total_amount,
             "currency": reservation.currency,
