@@ -321,7 +321,12 @@ export const RetreatConfirmation = () => {
                         <div className="confirmation-detail-row">
                             <span>🛏️</span>
                             <div>
-                                <h3>{room.name}</h3>
+                                <h3>
+                                    {t(
+                                        `retreat_room_${room.slug}_name`,
+                                        { defaultValue: room.name }
+                                    )}
+                                </h3>
                                 <p>
                                     {reservation.participants_count}{" "}
                                     {t(
@@ -335,7 +340,15 @@ export const RetreatConfirmation = () => {
                         <div className="confirmation-detail-row">
                             <span>💳</span>
                             <div>
-                                <h3>{payment.name}</h3>
+                                <h3>
+                                    {payment.installments === 1
+                                        ? t("retreat_payment_single", "Pago único")
+                                        : t("retreat_payment_installments", {
+                                            count: payment.installments,
+                                            defaultValue: "{{count}} cuotas mensuales"
+                                        })
+                                    }
+                                </h3>
                                 <p>
                                     {t(
                                         "retreat_confirmation_paid",

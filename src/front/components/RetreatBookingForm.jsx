@@ -113,11 +113,13 @@ export const RetreatBookingForm = ({
 
         } catch (err) {
             setError(
-                err.response?.data?.error ||
-                t(
-                    "retreat_booking_generic_error",
-                    "No hemos podido guardar tu reserva. Inténtalo de nuevo."
-                )
+                i18n.language?.startsWith("es")
+                    && err.response?.data?.error
+                    ? err.response.data.error
+                    : t(
+                        "retreat_booking_generic_error",
+                        "No hemos podido guardar tu reserva. Inténtalo de nuevo."
+                    )
             );
         } finally {
             setLoading(false);
@@ -158,9 +160,12 @@ export const RetreatBookingForm = ({
                     className="retreat-booking-success"
                     role="status"
                 >
-                    <h3>¡Datos guardados!</h3>
+                    <h3> {t( "retreat_booking_success_title", "¡Datos guardados!")} </h3>
                     <p>
-                        Te estamos redirigiendo a la pasarela de pago para completar tu reserva.
+                        {t(
+                            "retreat_booking_success_description",
+                            "Te estamos redirigiendo a la pasarela de pago para completar tu reserva."
+                        )}
                     </p>
                   
                 </div>
@@ -292,7 +297,15 @@ export const RetreatBookingForm = ({
                             <span>
                                 {t("retreat_booking_payment_option", "Modalidad de pago")}
                             </span>
-                            <strong>{paymentOption.name}</strong>
+                            <strong>
+                                {paymentOption.installments === 1
+                                    ? t("retreat_payment_single", "Pago único")
+                                    : t("retreat_payment_installments", {
+                                        count: paymentOption.installments,
+                                        defaultValue: "{{count}} cuotas mensuales"
+                                    })
+                                }
+                            </strong>
                         </div>
 
                         <div className="retreat-booking-summary-row">
@@ -366,7 +379,7 @@ export const RetreatBookingForm = ({
                             )
                             : t(
                                 "retreat_booking_test_submit",
-                                "Guardar reserva de prueba"
+                                "Continuar al pago seguro"
                             )
                         }
                     </button>
