@@ -216,3 +216,15 @@
         font-size: 26px;
     }
 }
+
+.retreat-booking-consent .retreat-legal-link {
+    color: #b10e58;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.retreat-booking-consent .retreat-legal-link:hover {
+    color: #790d3d;
+}

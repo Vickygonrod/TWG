@@ -1,6 +1,7 @@
 import React, { useState, useRef } from "react";
 import axios from "axios";
 import { useTranslation } from "react-i18next";
+import { Trans } from "react-i18next";
 import "../styles/retreatBookingForm.css";
 
 export const RetreatBookingForm = ({
@@ -352,10 +353,27 @@ export const RetreatBookingForm = ({
                         />
 
                         <span>
-                            {t(
-                                "retreat_booking_terms",
-                                "He leído y acepto las condiciones de reserva y cancelación y he leído la política de privacidad."
-                            )}
+                            <Trans
+                                i18nKey="retreat_booking_terms"
+                                components={{
+                                    terms: (
+                                        <a
+                                            href="/booking-conditions"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="retreat-legal-link"
+                                        />
+                                    ),
+                                    privacy: (
+                                        <a
+                                            href="/privacy"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="retreat-legal-link"
+                                        />
+                                    )
+                                }}
+                            />
                         </span>
                     </label>
                     <label className="retreat-booking-consent">
