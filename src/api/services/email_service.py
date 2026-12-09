@@ -4,6 +4,8 @@ from mailersend import emails
 from dotenv import load_dotenv
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader, select_autoescape, StrictUndefined
+from html import escape
+from urllib.parse import quote
 
 load_dotenv()
 
@@ -23,95 +25,213 @@ MAILERLITE_GROUP_YOGA_PORTRAIT = os.getenv("MAILERLITE_GROUP_YOGA_PORTRAIT")
 MAILERLITE_GROUP_ES_IR = os.getenv("MAILERLITE_GROUP_ES_IR")    
 MAILERLITE_GROUP_EN_IR = os.getenv("MAILERLITE_GROUP_EN_IR")
 
+def send_admin_notification(subject, title, data):
+
+    api_key = os.getenv("MAILERSEND_API_KEY")
+    sender_email = os.getenv("MAILERSEND_SENDER_EMAIL")
+    sender_name = os.getenv(
+        "MAILERSEND_SENDER_NAME",
+        "The Women's Ground"
+    )
+    recipient = os.getenv("YOUR_RECEIVING_EMAIL")
+
+    if not all([api_key, sender_email, recipient]):
+        print("ERROR: Configuración de notificaciones incompleta.")
+        return False
+
+    rows = ""
+
+    for label, value in data.items():
+
+        safe_label = escape(str(label))
+        safe_value = escape(
+            str(value if value is not None else "—")
+        ).replace("\n", "<br>")
+
+        rows += f"""
+            <tr>
+                <td style="padding:12px 0;
+                           border-bottom:1px solid #eadde3;
+                           color:#40333b;">
+                    {safe_label}
+                </td>
+
+                <td align="right"
+                    style="padding:12px 0 12px 15px;
+                           border-bottom:1px solid #eadde3;
+                           color:#790d3d;
+                           font-weight:bold;">
+                    {safe_value}
+                </td>
+            </tr>
+        """
+
+    html_content = f"""
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <meta name="color-scheme" content="light">
+        <meta name="supported-color-schemes" content="light">
+    </head>
+
+    <body bgcolor="#ffffff"
+          style="background-color:#ffffff;
+                 margin:0;padding:20px;
+                 font-family:Arial,sans-serif;">
+
+        <table role="presentation"
+               width="100%"
+               cellspacing="0"
+               cellpadding="0">
+
+            <tr>
+                <td align="center">
+
+                    <table role="presentation"
+                           width="100%"
+                           bgcolor="#fce5ed"
+                           style="max-width:600px;
+                                  background-color:#fce5ed;
+                                  background-image:linear-gradient(
+                                    #fce5ed,#fce5ed
+                                  );
+                                  border-radius:12px;">
+
+                        <tr>
+                            <td align="center"
+                                style="padding:30px;">
+
+                                <img
+                                    src="https://res.cloudinary.com/dd7qiramb/image/upload/v1796307294/The_Women_s_Ground_6_tywnxg.png"
+                                    width="160"
+                                    alt="The Women's Ground"
+                                />
+
+                                <h1 style="color:#b10e58;
+                                           font-family:Georgia;
+                                           font-size:28px;">
+                                    {escape(title)}
+                                </h1>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td bgcolor="#fff5f8"
+                                style="padding:25px;
+                                       background-color:#fff5f8;
+                                       background-image:linear-gradient(
+                                         #fff5f8,#fff5f8
+                                       );">
+
+                                <table width="100%"
+                                       cellspacing="0"
+                                       cellpadding="0">
+                                    {rows}
+                                </table>
+
+                            </td>
+                        </tr>
+
+                        <tr>
+                            <td align="center"
+                                style="padding:25px;
+                                       color:#b10e58;
+                                       font-weight:bold;">
+
+                                Play. Move. Create.
+
+                            </td>
+                        </tr>
+
+                    </table>
+
+                </td>
+            </tr>
+
+        </table>
+
+    </body>
+    </html>
+    """
+
+    try:
+
+        response = requests.post(
+            "https://api.mailersend.com/v1/email",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+                "Accept": "application/json"
+            },
+            json={
+                "from": {
+                    "email": sender_email,
+                    "name": sender_name
+                },
+                "to": [
+                    {"email": recipient}
+                ],
+                "subject": subject,
+                "html": html_content,
+                "settings": {
+                    "track_clicks": False,
+                    "track_opens": False,
+                    "track_content": False
+                }
+            },
+            timeout=15
+        )
+
+        if response.status_code == 202:
+            print("Notificación al administrador aceptada.")
+            return True
+
+        print(
+            "ERROR: MailerSend rechazó la notificación.",
+            response.status_code
+        )
+
+        return False
+
+    except Exception as e:
+
+        print(
+            "ERROR enviando notificación al administrador:",
+            type(e).__name__
+        )
+
+        return False
+
 # --- Funciones de envío de email al administrador ---
 
 def send_admin_reservation_notification(data):
-    """
-    Envía un email de notificación al administrador sobre una nueva reserva.
-    """
-    if not MAILERSEND_API_KEY or not YOUR_RECEIVING_EMAIL:
-        print("ERROR: MAILERSEND_API_KEY o YOUR_RECEIVING_EMAIL no configuradas.")
-        return False
-        
-    try:
-        mailer = emails.NewEmail(MAILERSEND_API_KEY)
-        mail_body = {}
 
-        mail_from = {
-            "name": MAILERSEND_SENDER_NAME,
-            "email": MAILERSEND_SENDER_EMAIL,
+    return send_admin_notification(
+        subject=f"Nueva reserva: {data.get('event_name')}",
+        title="¡Tenemos una nueva reserva!",
+        data={
+            "Evento": data.get("event_name"),
+            "Nombre": data.get("name"),
+            "Email": data.get("email"),
+            "Teléfono": data.get("phone"),
+            "Participantes": data.get("participants_count")
         }
-        mailer.set_mail_from(mail_from, mail_body)
-
-        recipients = [{"email": YOUR_RECEIVING_EMAIL}]
-        mailer.set_mail_to(recipients, mail_body)
-        
-        subject = f"Nueva Reserva: {data['event_name']}"
-        mailer.set_subject(subject, mail_body)
-
-        html_content = f"""
-        <html>
-        <body>
-            <h2>Nueva Reserva de Evento</h2>
-            <p><strong>Evento:</strong> {data.get('event_name')}</p>
-            <p><strong>Nombre:</strong> {data.get('name')}</p>
-            <p><strong>Email:</strong> {data.get('email')}</p>
-            <p><strong>Teléfono:</strong> {data.get('phone', 'N/A')}</p>
-            <p><strong>Participantes:</strong> {data.get('participants_count')}</p>
-        </body>
-        </html>
-        """
-        mailer.set_html_content(html_content, mail_body)
-        response = mailer.send(mail_body)
-        print(f"DEBUG: Email de notificación de reserva enviado a admin. Respuesta API: {response}")
-        return True
-    except Exception as e:
-        print(f"ERROR al enviar email de notificación de reserva: {e}")
-        return False
+    )
 
 def send_admin_info_request_notification(data):
-    """
-    Envía un email de notificación al administrador sobre una nueva solicitud de información.
-    """
-    if not MAILERSEND_API_KEY or not YOUR_RECEIVING_EMAIL:
-        print("ERROR: MAILERSEND_API_KEY o YOUR_RECEIVING_EMAIL no configuradas.")
-        return False
-    
-    try:
-        mailer = emails.NewEmail(MAILERSEND_API_KEY)
-        mail_body = {}
 
-        mail_from = {
-            "name": MAILERSEND_SENDER_NAME,
-            "email": MAILERSEND_SENDER_EMAIL,
+    return send_admin_notification(
+        subject=f"Nueva solicitud: {data.get('event_name')}",
+        title="Nueva solicitud de información",
+        data={
+            "Evento": data.get("event_name"),
+            "Nombre": data.get("name"),
+            "Email": data.get("email"),
+            "Teléfono": data.get("phone"),
+            "Comentarios": data.get("comments")
         }
-        mailer.set_mail_from(mail_from, mail_body)
-
-        recipients = [{"email": YOUR_RECEIVING_EMAIL}]
-        mailer.set_mail_to(recipients, mail_body)
-        
-        subject = f"Nueva Solicitud de Información: {data['event_name']}"
-        mailer.set_subject(subject, mail_body)
-
-        html_content = f"""
-        <html>
-        <body>
-            <h2>Nueva Solicitud de Información</h2>
-            <p><strong>Evento:</strong> {data.get('event_name')}</p>
-            <p><strong>Nombre:</strong> {data.get('name')}</p>
-            <p><strong>Email:</strong> {data.get('email')}</p>
-            <p><strong>Teléfono:</strong> {data.get('phone', 'N/A')}</p>
-            <p><strong>Comentarios:</strong> {data.get('comments', 'N/A')}</p>
-        </body>
-        </html>
-        """
-        mailer.set_html_content(html_content, mail_body)
-        response = mailer.send(mail_body)
-        print(f"DEBUG: Email de notificación de solicitud de información enviado a admin. Respuesta API: {response}")
-        return True
-    except Exception as e:
-        print(f"ERROR al enviar email de notificación de solicitud: {e}")
-        return False
+    )
 
 # --- Funciones de contacto y MailerLite (tus funciones originales) ---
 
@@ -122,60 +242,25 @@ def send_contact_form_email(
     subject,
     template_data
 ):
-    # --- IMPORTANTE: DESCOMENTA LAS LÍNEAS DE ABAJO para que la función envíe emails de nuevo ---
-    # print("WARNING: send_contact_form_email está deshabilitado temporalmente para debugging.")
-    # return True
-    # -------------------------------------------------
 
-    mailersend_api_key = os.getenv("MAILERSEND_API_KEY")
-    if not mailersend_api_key:
-        print("ERROR: MAILERSEND_API_KEY no configurada. No se puede enviar el email de notificación.")
-        return False
-        
-    try:
-        mailer = emails.NewEmail(mailersend_api_key)
-        mail_body = {}
-
-        mail_from = {
-            "name": from_name,
-            "email": from_email,
+    return send_admin_notification(
+        subject=subject,
+        title="¡Tenemos un nuevo mensaje!",
+        data={
+            "Nombre": (
+                f"{template_data.get('first_name', '')} "
+                f"{template_data.get('last_name', '')}"
+            ),
+            "Email": template_data.get("email"),
+            "Mensaje": template_data.get("message"),
+            "Idioma": template_data.get("language"),
+            "Newsletter": (
+                "Sí"
+                if template_data.get("subscribe_to_newsletter")
+                else "No"
+            )
         }
-        mailer.set_mail_from(mail_from, mail_body)
-
-        recipients = [
-            {
-                "name": template_data.get('first_name'),
-                "email": to_email,
-            }
-        ]
-        mailer.set_mail_to(recipients, mail_body)
-        mailer.set_subject(subject, mail_body)
-
-        html_content = f"""
-        <html>
-        <body>
-            <h2>Nuevo Mensaje de Contacto desde tu Web</h2>
-            <p><strong>De:</strong> {template_data.get('first_name')} {template_data.get('last_name')}</p>
-            <p><strong>Email:</strong> {template_data.get('email')}</p>
-            <p><strong>Mensaje:</strong></p>
-            <p>{template_data.get('message')}</p>
-            <p><strong>¿Suscribirse a la Newsletter?:</strong> {'Sí' if template_data.get('subscribe_to_newsletter') else 'No'}</p>
-            <hr>
-            <p>Este es un mensaje automático.</p>
-        </body>
-        </html>
-        """
-        mailer.set_html_content(html_content, mail_body)
-
-        response = mailer.send(mail_body)
-
-        print(f"DEBUG: Email de notificación enviado con MailerSend. Respuesta API: {response}")
-
-        return True
-
-    except Exception as e:
-        print(f"ERROR al enviar email con MailerSend: {e}")
-        return False
+    )
 
 def send_ebook_download_email(to_email, download_link, language):
   
@@ -311,38 +396,54 @@ def get_subscriber_id_by_email(email):
         return None
 
 def remove_subscriber_from_group(email, group_id):
-    mailerlite_api_key = os.getenv("MAILERLITE_API_KEY")
-    if not mailerlite_api_key:
-        print("ERROR: MAILERLITE_API_KEY no configurada. No se puede remover suscriptor.")
+
+    api_key = os.getenv("MAILERLITE_API_KEY")
+
+    if not api_key or not group_id:
         return False
-    
-    subscriber_id = get_subscriber_id_by_email(email)
-    if not subscriber_id:
-        print(f"WARNING: Suscriptor con email {email} no encontrado para eliminar del grupo {group_id}.")
-        return True
-    
+
     headers = {
         "Accept": "application/json",
-        "Authorization": f"Bearer {mailerlite_api_key}"
+        "Authorization": f"Bearer {api_key}"
     }
-    
-    URL = f"https://connect.mailerlite.com/api/groups/{group_id}/subscribers/{subscriber_id}"
-    
+
+    base_url = "https://connect.mailerlite.com/api"
+
     try:
-        response = requests.delete(URL, headers=headers)
-        response.raise_for_status()
-        
-        print(f"DEBUG: Suscriptor {email} eliminado del grupo {group_id} exitosamente. Status: {response.status_code}")
-        return True
-    
-    except requests.exceptions.RequestException as e:
-        if e.response and e.response.status_code == 404:
-            print(f"WARNING: Suscriptor {email} no estaba en el grupo {group_id}.")
+
+        response = requests.get(
+            f"{base_url}/subscribers/{quote(email, safe='')}",
+            headers=headers,
+            timeout=10
+        )
+
+        if response.status_code == 404:
             return True
-        print(f"ERROR al remover suscriptor del grupo {group_id}: {e}")
-        return False
+
+        response.raise_for_status()
+
+        subscriber_id = response.json()["data"]["id"]
+
+        response = requests.delete(
+            f"{base_url}/subscribers/{subscriber_id}/groups/{group_id}",
+            headers=headers,
+            timeout=10
+        )
+
+        if response.status_code in [200, 204, 404]:
+            return True
+
+        response.raise_for_status()
+
+        return True
+
     except Exception as e:
-        print(f"ERROR inesperado al remover suscriptor: {e}")
+
+        print(
+            "ERROR eliminando contacto del grupo:",
+            type(e).__name__
+        )
+
         return False
 
 def send_retreat_confirmation_email(to_email, template_data, language="es"):
@@ -446,3 +547,38 @@ def send_retreat_confirmation_email(to_email, template_data, language="es"):
         )
         print("Respuesta de MailerSend:", response.text)
         return False
+
+def send_admin_retreat_notification(reservation):
+
+    def money(amount):
+
+        return (
+            f"{(amount or 0) / 100:.2f} "
+            f"{reservation.currency or 'EUR'}"
+        )
+
+    return send_admin_notification(
+        subject=(
+            "¡Nueva venta del retiro! - "
+            f"{reservation.booking_reference}"
+        ),
+        title="¡Tenemos una nueva exploradora!",
+        data={
+            "Referencia": reservation.booking_reference,
+            "Retiro": reservation.event.name,
+            "Nombre": reservation.customer_name,
+            "Email": reservation.customer_email,
+            "Teléfono": reservation.phone,
+            "Idioma": reservation.language,
+            "Habitación": reservation.retreat_room.name,
+            "Modalidad": reservation.payment_option.name,
+            "Número de cuotas": reservation.installments,
+            "Importe total": money(reservation.total_amount),
+            "Importe abonado": money(reservation.amount_paid),
+            "Importe pendiente": money(
+                reservation.remaining_amount
+            ),
+            "Estado de reserva": reservation.status,
+            "Estado de pago": reservation.payment_status
+        }
+    )

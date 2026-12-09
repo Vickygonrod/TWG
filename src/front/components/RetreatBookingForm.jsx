@@ -16,7 +16,8 @@ export const RetreatBookingForm = ({
         email: "",
         confirmEmail: "",
         phone: "",
-        acceptTerms: false
+        acceptTerms: false,
+        marketingConsent: false
     });
 
     const [loading, setLoading] = useState(false);
@@ -357,6 +358,21 @@ export const RetreatBookingForm = ({
                             )}
                         </span>
                     </label>
+                    <label className="retreat-booking-consent">
+                    <input
+                        type="checkbox"
+                        name="marketingConsent"
+                        checked={formData.marketingConsent}
+                        onChange={handleChange}
+                    />
+
+                    <span>
+                        {t(
+                            "retreat_booking_marketing_consent",
+                            "Acepto recibir comunicaciones por email de The Women's Ground, incluidos recordatorios sobre mi reserva."
+                        )}
+                    </span>
+                </label>
 
                     {error && (
                         <div

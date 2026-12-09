@@ -576,6 +576,23 @@ class Reservation(db.Model):
         server_default="false"
     )
 
+    marketing_consent = db.Column(
+    db.Boolean,
+    nullable=False,
+    default=False,
+    server_default="false"
+    )
+
+    marketing_consent_at = db.Column(
+        db.DateTime,
+        nullable=True
+    )
+
+    marketing_consent_version = db.Column(
+        db.String(50),
+        nullable=True
+    )
+
     consent_for_image = db.Column(
         db.Boolean, nullable=False, default=False,
         server_default="false"
@@ -603,6 +620,7 @@ class Reservation(db.Model):
     )
 
     confirmation_email_sent_at = db.Column(db.DateTime, nullable=True)
+    admin_notification_sent_at = db.Column(db.DateTime, nullable=True)
 
     # Condiciones de reserva
     terms_accepted_at = db.Column(db.DateTime, nullable=True)
@@ -842,3 +860,4 @@ class Contact(db.Model):
             "created_at": self.created_at.isoformat(),
             "is_read": self.is_read # <--- AÑADE ESTA LÍNEA
         }
+

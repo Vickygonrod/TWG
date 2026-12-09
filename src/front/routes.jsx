@@ -30,6 +30,7 @@ import { RetreatLanding } from "./pages/RetreatLanding.jsx";
 import { RetreatRoom } from "./pages/RetreatRoom.jsx";
 import { RetreatConfirmation } from "./pages/RetreatConfirmation";
 import { RetreatWelcome } from "./pages/RetreatWelcome";
+import { BookingConditions } from "./components/BookingConditions.jsx";
 
 
 
@@ -69,8 +70,9 @@ export const router = createBrowserRouter(
       <Route path="/retiro" element={<RetreatLanding />} />
       <Route path="/retiro/room/:roomId" element={<RetreatRoom />} />
       <Route path="/retiro/confirmacion" element={<RetreatConfirmation />} />
-      <Route path="/retiro/bienvenida" element={<RetreatWelcome />}
-/>
+      <Route path="/retiro/bienvenida" element={<RetreatWelcome />} />
+      <Route path="/booking-conditions" element={<BookingConditions />} />
+
 
     </Route>
   )

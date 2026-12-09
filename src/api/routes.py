@@ -24,7 +24,8 @@ from api.services.email_service import (
     remove_subscriber_from_group,
     send_admin_reservation_notification,
     send_admin_info_request_notification,
-    send_retreat_confirmation_email
+    send_retreat_confirmation_email,
+    send_admin_retreat_notification
 )
 
 from flask_jwt_extended import create_access_token
@@ -1125,6 +1126,67 @@ def generate_welcome_token(reservation):
 
     return token
 
+def remove_retreat_abandoned_contact(email):
+
+    groups = [
+        os.getenv("MAILERLITE_RETREAT_ABANDONED_GROUP_ID_ES"),
+        os.getenv("MAILERLITE_RETREAT_ABANDONED_GROUP_ID_EN")
+    ]
+
+    results = []
+
+    for group_id in groups:
+
+        if group_id:
+
+            removed = remove_subscriber_from_group(
+                email,
+                group_id
+            )
+
+            results.append(removed)
+
+    return all(results)
+def sync_retreat_abandoned_to_mailerlite(
+    email,
+    first_name,
+    last_name,
+    language
+):
+    try:
+
+        group_id = os.getenv(
+            "MAILERLITE_RETREAT_ABANDONED_GROUP_ID_EN"
+            if language.startswith("en")
+            else "MAILERLITE_RETREAT_ABANDONED_GROUP_ID_ES"
+        )
+
+        if not group_id:
+            current_app.logger.warning(
+                "[RETREAT] Grupo de abandono no configurado"
+            )
+            return False
+
+        synced = add_subscriber_to_mailerlite(
+            email,
+            first_name,
+            last_name,
+            group_id
+        )
+
+        if synced:
+            current_app.logger.info(
+                "[RETREAT] Contacto añadido al grupo de recuperación"
+            )
+
+        return synced
+
+    except Exception:
+        current_app.logger.exception(
+            "[RETREAT] Error sincronizando carrito abandonado"
+        )
+        return False
+
 def sync_retreat_to_mailerlite(reservation_id):
 
     try:
@@ -1140,6 +1202,16 @@ def sync_retreat_to_mailerlite(reservation_id):
             return False
 
         language = (reservation.language or "es").lower()
+
+        abandonment_removed = remove_retreat_abandoned_contact(
+            reservation.customer_email
+        )
+
+        if not abandonment_removed:
+            current_app.logger.warning(
+                "Exclusión de cart abandonment pendiente. Reserva #%s",
+                reservation_id
+            )
 
         group_id = (
             Config.MAILERLITE_RETREAT_GROUP_ID_EN
@@ -1185,6 +1257,52 @@ def sync_retreat_to_mailerlite(reservation_id):
             "Error de sincronización MailerLite. Reserva #%s",
             reservation_id
         )
+        return False
+
+def notify_admin_retreat_booking(reservation_id):
+
+    try:
+
+        reservation = Reservation.query.filter_by(
+            id=reservation_id
+        ).with_for_update().first()
+
+        if not reservation:
+            db.session.rollback()
+            return False
+
+        if reservation.status != "confirmed":
+            db.session.rollback()
+            return False
+
+        if reservation.admin_notification_sent_at:
+            db.session.rollback()
+            return True
+
+        sent = send_admin_retreat_notification(reservation)
+
+        if sent:
+
+            reservation.admin_notification_sent_at = (
+                datetime.utcnow()
+            )
+
+            db.session.commit()
+
+        else:
+
+            db.session.rollback()
+
+        return sent
+
+    except Exception:
+
+        db.session.rollback()
+
+        current_app.logger.exception(
+            "Error notificando nueva reserva al administrador"
+        )
+
         return False
 
 def send_retreat_booking_confirmation(reservation_id):
@@ -1798,8 +1916,18 @@ def stripe_webhook():
                 db.session.rollback()
 
                 sync_retreat_to_mailerlite(
-                    int(metadata["reservation_id"])
+                    reservation_id
                 )
+
+                admin_notified = notify_admin_retreat_booking(
+                    reservation_id
+                )
+
+                if not admin_notified:
+                    current_app.logger.warning(
+                        "Notificación al administrador pendiente. Reserva #%s",
+                        reservation_id
+                    )
 
                 email_sent = send_retreat_booking_confirmation(
                     reservation_id
@@ -2728,6 +2856,7 @@ def handle_reservation():
 # =====================================================
 
 RETREAT_TERMS_VERSION = "1.0"
+RETREAT_MARKETING_CONSENT_VERSION = "1.0"
 RETREAT_HEALTH_CONSENT_VERSION = "1.0"
 RETREAT_PAYMENT_DEADLINE_DAYS = 7
 
@@ -2898,6 +3027,7 @@ def create_retreat_checkout_session(reservation, payment_option):
         idempotency_key=f"retreat-checkout-{reservation.booking_reference}"
     )
 
+
 @api.route('/retreats/reservations', methods=['POST'])
 def create_retreat_reservation():
 
@@ -2954,13 +3084,12 @@ def create_retreat_reservation():
     # 2. INFORMACIÓN ADICIONAL
     # -------------------------------------------------
 
-    
-
     # -------------------------------------------------
     # 3. CONSENTIMIENTOS
     # -------------------------------------------------
 
     terms_accepted = payload.get("acceptTerms") is True
+    marketing_consent = payload.get("marketingConsent") is True
 
     if not terms_accepted:
         return jsonify({
@@ -3041,7 +3170,8 @@ def create_retreat_reservation():
                     "error": "La modalidad de pago todavía no está configurada"
                 }), 503
 
-            if (payment_option.installments > 1
+            if (
+                payment_option.installments > 1
                 and os.getenv(
                     "RETREAT_INSTALLMENTS_ENABLED", "false"
                 ).lower() != "true"
@@ -3049,6 +3179,7 @@ def create_retreat_reservation():
                 return jsonify({
                     "error": "El pago fraccionado estará disponible próximamente"
                 }), 503
+
         # -------------------------------------------------
         # 5. VALIDAR FECHA LÍMITE DE PAGO
         # -------------------------------------------------
@@ -3101,6 +3232,13 @@ def create_retreat_reservation():
         ).scalar()
 
         if reserved_room_spots >= room.total_spots:
+
+            print(
+                f"ERROR 409: Habitación completa | "
+                f"Plazas ocupadas: {reserved_room_spots}/{room.total_spots}",
+                flush=True
+            )
+
             return jsonify({
                 "error": "Esta habitación está completa"
             }), 409
@@ -3109,6 +3247,13 @@ def create_retreat_reservation():
             event.max_participants is not None
             and reserved_event_spots >= event.max_participants
         ):
+
+            print(
+                f"ERROR 409: Retiro completo | "
+                f"Plazas ocupadas: {reserved_event_spots}/{event.max_participants}",
+                flush=True
+            )
+
             return jsonify({
                 "error": "El retiro está completo"
             }), 409
@@ -3122,6 +3267,15 @@ def create_retreat_reservation():
         ).first()
 
         if existing_reservation:
+
+            print(
+                f"ERROR 409: Reserva duplicada | "
+                f"ID: {existing_reservation.id} | "
+                f"Estado: {existing_reservation.status} | "
+                f"Expiración: {existing_reservation.expires_at}",
+                flush=True
+            )
+
             return jsonify({
                 "error": "Ya existe una reserva activa o pendiente con este email"
             }), 409
@@ -3131,35 +3285,50 @@ def create_retreat_reservation():
         # -------------------------------------------------
 
         reservation = Reservation(
-        event_id=event.id,
-        retreat_room_id=room.id,
-        payment_option_id=payment_option.id,
+            event_id=event.id,
+            retreat_room_id=room.id,
+            payment_option_id=payment_option.id,
 
-        customer_name=full_name,
-        customer_email=email,
-        phone=phone,
-        participants_count=1,
+            customer_name=full_name,
+            customer_email=email,
+            phone=phone,
+            participants_count=1,
 
-        total_amount=payment_option.total_price,
-        amount_paid=0,
-        currency=payment_option.currency,
-        installments=payment_option.installments,
+            total_amount=payment_option.total_price,
+            amount_paid=0,
+            currency=payment_option.currency,
+            installments=payment_option.installments,
 
-        payment_status="pending",
-        status="pending",
+            payment_status="pending",
+            status="pending",
 
-        expires_at=now + timedelta(minutes=30),
+            expires_at=now + timedelta(minutes=30),
 
-        terms_accepted_at=now,
-        terms_version=RETREAT_TERMS_VERSION,
+            terms_accepted_at=now,
+            terms_version=RETREAT_TERMS_VERSION,
 
-        language=language
-    )
+            marketing_consent=marketing_consent,
+
+            marketing_consent_at=(
+                now if marketing_consent else None
+            ),
+
+            marketing_consent_version=(
+                RETREAT_MARKETING_CONSENT_VERSION
+                if marketing_consent else None
+            ),
+
+            language=language
+        )
 
         db.session.add(reservation)
         db.session.flush()
 
         checkout_url = None
+
+        # -------------------------------------------------
+        # 9. CREAR SESIÓN DE STRIPE
+        # -------------------------------------------------
 
         if Config.RETREAT_CHECKOUT_ENABLED:
 
@@ -3177,7 +3346,7 @@ def create_retreat_reservation():
             )
 
             checkout_url = checkout_session.url
-            
+
         browser_token = (
             create_retreat_browser_token(reservation)
             if checkout_url else None
@@ -3197,6 +3366,19 @@ def create_retreat_reservation():
         }
 
         db.session.commit()
+
+        # -------------------------------------------------
+        # 10. RECUPERACIÓN DE CARRITOS ABANDONADOS
+        # -------------------------------------------------
+
+        if marketing_consent and checkout_url:
+
+            sync_retreat_abandoned_to_mailerlite(
+                email=email,
+                first_name=first_name,
+                last_name=last_name,
+                language=language
+            )
 
         response = jsonify(response_data)
         response.headers["Cache-Control"] = "no-store"
