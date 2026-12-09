@@ -324,12 +324,16 @@ class ReservationView(ReadOnlyView):
 
     can_create = False
     can_edit = False
-    can_delete = False
+    can_delete = True
     can_export = False
 
-    action_disallowed_list = ['delete']
+    action_disallowed_list = []
 
     can_view_details = True
+
+    def on_model_delete(self, model):
+        for payment in list(model.payments):
+            db.session.delete(payment)
 
     # -------------------------------------------------
     # LISTADO GENERAL
