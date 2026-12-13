@@ -3,8 +3,10 @@ import { useTranslation } from "react-i18next";
 import { RetreatIncluded } from "../components/RetreatIncluded.jsx";
 import { RetreatFAQ } from "../components/RetreatFAQ.jsx";
 import { RetreatContact } from "../components/RetreatContact.jsx";
+import { RetreatIntegrate } from "../components/RetreatRevitalisation.jsx";
 import "../styles/retreatStyle.css";
 import "../styles/retreatCopy.css";
+import "../styles/retreatRevitalisation.css";
 import heroImage from "../images/eventoplaya.png";
 import playImage from "../images/picotea.jpg";
 import moveImage from "../images/clasedeyogajuntoalmar.png";
@@ -117,9 +119,58 @@ export const RetreatLanding = () => {
         }
     ];
 
-    const rooms = (retreat?.rooms || []).map(
-        room => localizeRoom(room, i18n.language)
+   const formatStartingPrice = (options = []) => {
+    const active = options.filter(option =>
+        option.is_active === true &&
+        Number.isFinite(Number(option.total_price)) &&
+        Number(option.total_price) > 0
     );
+
+    if (!active.length) return null;
+
+    const currency = (active[0].currency || "EUR").toUpperCase();
+
+    const comparable = active.filter(option =>
+        (option.currency || "EUR").toUpperCase() === currency
+    );
+
+    const firstPayments = comparable.map(option => {
+        const installments = Number(option.installments) || 1;
+
+        // Utilizar el importe real de la primera cuota del backend
+        const firstPayment = Number(option.installment_amounts?.[0]);
+
+        if (Number.isFinite(firstPayment) && firstPayment > 0) {
+            return firstPayment;
+        }
+
+        // Alternativa si no está disponible installment_amounts
+        return Math.floor(
+            Number(option.total_price) / installments
+        );
+    });
+
+    const lowest = Math.min(...firstPayments);
+
+    return new Intl.NumberFormat(
+        i18n.resolvedLanguage || i18n.language || "es",
+        {
+            style: "currency",
+            currency,
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2
+        }
+    ).format(lowest / 100);
+};
+
+    const rooms = (retreat?.rooms || []).map(rawRoom => ({
+        ...localizeRoom(rawRoom, i18n.language),
+        startingPrice: formatStartingPrice(rawRoom.payment_options || [])
+    }));
+    const isEnglish = (i18n.resolvedLanguage || i18n.language || "es").toLowerCase().startsWith("en");
+    const location = (isEnglish ? retreat?.location_en : null) || retreat?.location;
+    const houseName = (isEnglish ? retreat?.house_name_en : null) || retreat?.house_name;
+    const houseDescription = (isEnglish ? retreat?.house_description_en : null) || retreat?.house_description;
 
     const [extraPhotos, setExtraPhotos] = useState([]);
     const gallery = [
@@ -184,7 +235,10 @@ export const RetreatLanding = () => {
         className: "retreat-clickable-photo",
         role: "button",
         tabIndex: 0,
-        onClick: (e) => { triggerRef.current = e.currentTarget; setActivePhoto(gallery.findIndex(photo => photo.src === src)); },
+        onClick: (e) => {
+            const index = gallery.findIndex(photo => photo.src === src);
+            if (index >= 0) { triggerRef.current = e.currentTarget; setActivePhoto(index); }
+        },
         onKeyDown: (e) => {
             if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
@@ -225,6 +279,26 @@ export const RetreatLanding = () => {
         };
     }, [isGalleryOpen]);
 
+    useEffect(() => {
+        const previousTitle = document.title;
+        let meta = document.querySelector('meta[name="description"]');
+        const existed = Boolean(meta);
+        if (!meta) {
+            meta = document.createElement("meta");
+            meta.name = "description";
+            document.head.appendChild(meta);
+        }
+        const previousDescription = meta.getAttribute("content");
+        document.title = t("retreat_meta_title");
+        meta.setAttribute("content", t("retreat_meta_description"));
+        return () => {
+            document.title = previousTitle;
+            if (!existed) meta.remove();
+            else if (previousDescription === null) meta.removeAttribute("content");
+            else meta.setAttribute("content", previousDescription);
+        };
+    }, [t, i18n.language]);
+
     if (loading || error || !retreat) return <main className="retreat-page retreat-landing-page"><section><p role="status">{loading ? t("retreat_loading", "Cargando retiro…") : error || t("retreat_unavailable", "Retiro no disponible")}</p></section><RetreatContact /></main>;
 
     return (
@@ -236,78 +310,112 @@ export const RetreatLanding = () => {
                     <div className="container retreat-container">
                         <div className="row align-items-center gy-4">
                             <div className="col-12 col-md-6 retreat-hero-content">
-                                <span className="retreat-eyebrow">{retreat.location} · {t("retreat_label")}</span>
-                                <h1 className="retreat-emotional-title">{t("retreat_hero_title")}<em>{t("retreat_hero_accent")}</em></h1>
+                                <span className="retreat-eyebrow">{t("retreat_brand_name")}</span>
+                                <h1 className="rt-seo-heading">{t("retreat_seo_h1")}</h1>
+                                <p className="retreat-emotional-title rt-hero-promise">{t("retreat_hero_title")}<em>{t("retreat_hero_accent")}</em></p>
                                 <p>{t("retreat_hero_description_generic")}</p>
                                 <p>{formatRetreatDates(retreat, i18n.language)}</p>
-                                <a href="#retreat-experience" className="retreat-button">{t("retreat_hero_cta", "Descubre más sobre el retiro")}</a>
+                                <a href="#retreat-rooms" className="retreat-button">{t("retreat_hero_cta", "Descubre más sobre el retiro")}</a>
                             </div>
                             <div className="col-12 col-md-6 retreat-hero-image">
                                 <img {...photoProps(images.hero)} src={images.hero} alt={t("retreat_hero_alt", "El lugar del retiro")} fetchPriority="high" />
                             </div>
                         </div>
                         <div className="row retreat-info-bar text-center">
-                            <div className="col-4"><strong>{retreat.duration_days ?? "—"}</strong><span>{t("retreat_days", "Días para ti")}</span></div>
-                            <div className="col-4"><strong>{retreat.location}</strong><span>{t("retreat_seaside", "Junto al mar")}</span></div>
+                            <div className="col-4"><strong>{t("retreat_days_count", {count: retreat.duration_days ?? 0})}</strong><span>{t("retreat_nights_count", {count: retreat.nights ?? 0})}</span></div>
+                            <div className="col-4"><strong>{location}</strong><span>{t("retreat_seaside", "Junto al mar")}</span></div>
                             <div className="col-4"><strong>Play · Move · Create</strong><span>{t("retreat_philosophy", "Nuestra filosofía")}</span></div>
                         </div>
                     </div>
                 </header>
 
-                
-{/* EXPERIENCE */}
-                <section
-                    id="retreat-experience"
-                    className="retreat-section retreat-experience"
-                >
+                {/* ABOUT THE RETREAT */}
+                <section id="retreat-experience" className="retreat-section retreat-experience rt-about">
                     <div className="container retreat-container">
-                        <div className="retreat-section-heading">
-                            <span className="retreat-eyebrow">
-                                01 — {t("retreat_experience", "La experiencia")}
-                            </span>
-                            <h2>{t("retreat_imagine_title")}</h2>
-                            <p>{t("retreat_imagine_text")}</p>
-                                <img {...photoProps(images.imaginateaqui)} src={images.imaginateaqui} alt={t("retreat_imagine_title", "El lugar del retiro")} fetchPriority="high" />
-
-        
-                            <div className="retreat-subheading">
-
-                            <h2>
-                                {t(
-                                    "retreat_experience_title",
-                                    "La vida también está para jugar."
-                                )}
-                            </h2>
-
-                            <p>
-                                {t(
-                                    "retreat_experience_description",
-                                    "Un espacio para explorar tu creatividad, descubrir nuevas formas de disfrutar y conectar con otras mujeres."
-                                )}
-                            </p>
+                        <div className="row align-items-center gy-4">
+                            <div className="col-12 col-md-7 rt-about-copy">
+                                <span className="retreat-eyebrow">01 — {t("retreat_experience")}</span>
+                                <h2>{t("retreat_imagine_title")}</h2>
+                                <p>{t("retreat_imagine_text")}</p>
+                                <p>{t("retreat_about_2")}</p>
+                                <p>{t("retreat_about_3")}</p>
+                                <p className="rt-emphasis">{t("retreat_about_close")}</p>
                             </div>
-                        </div>
-
-                        <div className="row retreat-activity-grid">
-                            {activities.map((activity) => (
-                                <article
-                                    className="col-4 retreat-activity"
-                                    key={activity.id}
-                                >
-                                    <img {...photoProps(activity.image)} src={activity.image}
-                                        alt={activity.title}
-                                        loading="lazy"
-                                    />
-
-                                    <h3>{activity.title}</h3>
-                                    <p>{activity.description}</p>
-                                </article>
-                            ))}
+                            <div className="col-12 col-md-5">
+                                <img {...photoProps(images.imaginateaqui)} src={images.imaginateaqui} alt={t("retreat_gallery_imagine")} loading="lazy" />
+                            </div>
                         </div>
                     </div>
                 </section>
 
-                
+                {/* TRANSFORMATION */}
+                <section className="retreat-section rt-transformation">
+                    <div className="container retreat-container">
+                        <div className="retreat-section-heading">
+                            <span className="retreat-eyebrow">02 — {t("retreat_transformation_label")}</span>
+                            <h2>{t("retreat_transformation_title")}</h2>
+                        </div>
+                        <div className="rt-transform-grid">
+                            <article className="rt-transform-before">
+                                <h3>{t("retreat_arrival_title")}</h3>
+                                <ul>
+                                    {[1, 2, 3, 4, 5, 6].map(i => <li key={i}>{t(`retreat_arrival_${i}`)}</li>)}
+                                </ul>
+                            </article>
+                            <article className="rt-transform-after">
+                                <h3>{t("retreat_return_title")}</h3>
+                                <ul>
+                                    {[1, 2, 3, 4, 5, 6].map(i => <li key={i}>{t(`retreat_return_${i}`)}</li>)}
+                                </ul>
+                            </article>
+                        </div>
+                        <p className="rt-emphasis rt-transform-close">{t("retreat_transformation_close")}</p>
+                        <img {...photoProps(images.benefits)} className="retreat-clickable-photo rt-benefits-photo" src={images.benefits} alt={t("retreat_gallery_benefits")} loading="lazy" />
+                        <div className="retreat-for-whom">
+                            <h3>{t("retreat_for_title")}</h3>
+                            <p>{t("retreat_for_text")}</p>
+                        </div>
+                    </div>
+                </section>
+
+                {/* WHY CHOOSE US */}
+                <section className="retreat-section rt-difference">
+                    <div className="container retreat-container">
+                        <div className="rt-difference-inner">
+                            <span className="retreat-eyebrow">03 — {t("retreat_difference_label")}</span>
+                            <h2>{t("retreat_difference_title")}</h2>
+                            <p className="rt-emphasis">{t("retreat_difference_subtitle")}</p>
+                            <p>{t("retreat_difference_1")}</p>
+                            <p>{t("retreat_difference_2")}</p>
+                            <p>{t("retreat_difference_3")}</p>
+                            <p className="rt-difference-close">{t("retreat_difference_close")}</p>
+                        </div>
+                    </div>
+                </section>
+
+                {/* METHODOLOGY */}
+                <section className="retreat-section rt-methodology">
+                    <div className="container retreat-container">
+                        <div className="retreat-section-heading">
+                            <span className="retreat-eyebrow">04 — {t("retreat_method_label")}</span>
+                            <h2>{t("retreat_experience_title")}</h2>
+                            <p>{t("retreat_experience_description")}</p>
+                        </div>
+                        <div className="row retreat-activity-grid gy-4">
+                            {activities.map(activity => (
+                                <article className="col-4 retreat-activity" key={activity.id}>
+                                    <img {...photoProps(activity.image)} src={activity.image} alt={t(`retreat_${activity.id}_activities`)} loading="lazy" />
+                                    <h3>{activity.title}</h3>
+                                    <p className="rt-purpose">{t(`retreat_${activity.id}_purpose`)}</p>
+                                    <p>{activity.description}</p>
+                                    <p className="rt-activity-tags">{t(`retreat_${activity.id}_activities`)}</p>
+                                </article>
+                            ))}
+                        </div>
+                        <RetreatIntegrate />
+                    </div>
+                </section>
+
 {/* TYPICAL DAY */}
                 <section className="retreat-section retreat-day">
                     <div className="container retreat-container">
@@ -321,7 +429,7 @@ export const RetreatLanding = () => {
 
                     <div className="col-12 col-md-6 retreat-day-content">
                         <span className="retreat-eyebrow">
-                            02 — {t("retreat_your_pace", "A tu ritmo")}
+                            05 — {t("retreat_your_pace", "A tu ritmo")}
                         </span>
 
                         <h2>
@@ -345,62 +453,6 @@ export const RetreatLanding = () => {
                     </div>
                 </section>
 
-                {/* BENEFITS */}
-                <section className="retreat-section retreat-benefits">
-                    <div className="container retreat-container">
-                        <span className="retreat-eyebrow">
-                          03 — {t("retreat_benefits_label", "Mucho más que un viaje")}
-                        </span>
-
-                        <h2>
-                            {t(
-                                "retreat_benefits_title",
-                                "Lo que te llevas contigo."
-                            )}
-                        </h2>
-
-                        <div className="row retreat-benefits-grid gy-4">
-                            <div className="col-12 col-md-4">
-                                <span>01</span>
-                                <h3>{t("retreat_benefit_1", "Inspiración")}</h3>
-                                <p>
-                                    {t(
-                                        "retreat_benefit_1_description",
-                                        "Nuevas ideas y herramientas para incorporar la creatividad a tu día a día."
-                                    )}
-                                </p>
-                            </div>
-
-                            <div className="col-12 col-md-4">
-                                <span>02</span>
-                                <h3>{t("retreat_benefit_2", "Conexión")}</h3>
-                                <p>
-                                    {t(
-                                        "retreat_benefit_2_description",
-                                        "Experiencias compartidas con mujeres que también disfrutan creando."
-                                    )}
-                                </p>
-                            </div>
-
-                            <div className="col-12 col-md-4">
-                                <span>03</span>
-                                <h3>{t("retreat_benefit_3", "Ligereza")}</h3>
-                                <p>
-                                    {t(
-                                        "retreat_benefit_3_description",
-                                        "Tiempo para disfrutar, experimentar y hacer cosas simplemente porque te gustan."
-                                    )}
-                                </p>
-                            </div>
-                        </div>
-                        <img {...photoProps(images.benefits)} src={images.benefits} alt={t("retreat_benefits_title", "Beneficios")} fetchPriority="high" />
-
-                        <div className="retreat-for-whom">
-                            <h3>{t("retreat_for_title")}</h3>
-                            <p>{t("retreat_for_text")}</p>
-                        </div>
-                    </div>
-                </section>
                 {/* THE HOUSE */}
                 <section
                     id="retreat-house"
@@ -409,18 +461,18 @@ export const RetreatLanding = () => {
                     <div className="container retreat-container">
                         <div className="retreat-section-heading">
                             <span className="retreat-eyebrow">
-                                04 — {t("retreat_house_label", "El lugar")}
+                                06 — {t("retreat_house_label", "El lugar")}
                             </span>
                             <h2>{t("retreat_destination")}</h2>
                             <p>{t("retreat_destination_text")}</p>
                             <img {...photoProps(images.grancanaria)} src={images.grancanaria} alt={t("retreat_destination", "Gran Canaria")} fetchPriority="high" />
 
                             <h3 className="retreat-house-name">
-                                {retreat.house_name || t("retreat_house_title_generic", "Nuestra casa durante el retiro.")}
+                                {houseName || t("retreat_house_title_generic", "Nuestra casa durante el retiro.")}
                             </h3>
 
                             <p>
-                                {retreat.house_description || t(
+                                {houseDescription || t(
                                     "retreat_house_description",
                                     "Un lugar para sentirnos en casa, disfrutar juntas y encontrar nuestros propios rincones de inspiración."
                                 )}
@@ -439,9 +491,12 @@ export const RetreatLanding = () => {
                     <div className="retreat-container">
                         <div className="row align-items-center gy-4">
                             <div className="col-12 col-md-8 retreat-founder-text">
-                                <span className="retreat-eyebrow">05 — The Women’s Ground</span>
+                                <span className="retreat-eyebrow">07 — The Women’s Ground</span>
                                 <h2>{t("retreat_founder_title")}</h2>
                                 <p>{t("retreat_founder_text")}</p>
+                                <p>{t("retreat_founder_method_1")}</p>
+                                <p>{t("retreat_founder_method_2")}</p>
+
                             </div>
                             <div className="col-12 col-md-4">
                                 <div className="retreat-founder-photo">
@@ -460,7 +515,7 @@ export const RetreatLanding = () => {
                     <div className="container retreat-container">
                         <div className="retreat-section-heading">
                             <span className="retreat-eyebrow">
-                                06 — {t("retreat_rooms_label", "Tu espacio")}
+                                08 — {t("retreat_rooms_label", "Tu espacio")}
                             </span>
 
                             <h2>
@@ -482,6 +537,11 @@ export const RetreatLanding = () => {
 
                                     <div className="retreat-room-content">
                                         <h3>{room.name}</h3>
+                                        {room.startingPrice && (
+                                            <p className="rt-room-from-price">
+                                                {t("retreat_room_price_from", { price: room.startingPrice })}
+                                            </p>
+                                        )}
                                         <p>{room.subtitle || room.description}</p>
 
                                        <Link
@@ -498,8 +558,8 @@ export const RetreatLanding = () => {
                     </div>
                 </section>
 
-                <RetreatIncluded number="07" />
-                <RetreatFAQ number="08" />
+                <RetreatIncluded number="09" />
+                <RetreatFAQ number="10" />
                 {/* FINAL CTA */}
                 <section className="retreat-final-cta">
                     <span>Play · Move · Create</span>
@@ -510,6 +570,7 @@ export const RetreatLanding = () => {
                             "Nos merecemos unos días así."
                         )}
                     </h2>
+                    <p className="rt-final-promise">{t("retreat_final_accent")}</p>
 
                     <p>
                         {t(

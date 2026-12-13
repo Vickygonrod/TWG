@@ -10,7 +10,7 @@ export const RetreatFAQ = ({ number }) => {
                 {number && <span className="retreat-eyebrow">{number} — FAQ</span>}
                 <h2>{t("retreat_faq_title")}</h2>
                 <div className="retreat-faq-list">
-                    {[1, 2, 3, 4, 5].map(i => (
+                    {[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => (
                         <details key={i}>
                             <summary><span>{t(`retreat_faq_${i}_q`)}</span></summary>
                             <p>{t(`retreat_faq_${i}_a`)}</p>
