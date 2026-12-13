@@ -3,6 +3,8 @@ import { useParams, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { RetreatIncluded } from "../components/RetreatIncluded.jsx";
 import { RetreatFAQ } from "../components/RetreatFAQ.jsx";
+import { TestimonialsCarousel } from "../components/TestimonialsCarousel.jsx";
+import { TrustpilotWidget } from "../components/TrustpilotWidget.jsx";
 
 import { RetreatHouse } from "../components/RetreatHouse.jsx";
 import { localizeRoom, formatRetreatDates } from "../data/retreatRooms.js";
@@ -348,7 +350,14 @@ export const RetreatRoom = () => {
     />
 )}
             <RetreatFAQ />
+            <div className="testimonials-style">
+                        
+                        <TestimonialsCarousel />
+                        </div>
             <RetreatContact source={`Retiro creativo - ${room.name}`} />
+             <div className="trustpilot flex justify-center my-8 px-4">
+                            <TrustpilotWidget />
+                        </div>
 
             {/* PHOTO GALLERY */}
 

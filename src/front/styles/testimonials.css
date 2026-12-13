@@ -1,109 +1,192 @@
-/* --- Carruseles de Testimonios --- */
-.testimonial-carousel-wrapper {
-  position: relative;
-  width: 100%;
-  max-width: 1200px;
-  min-height: fit-content;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* --- Sección de testimonios --- */
+
+.testimonial-section.landing-section {
+    width: 100%;
+    min-height: 0;
+    padding: 40px 20px;
+    margin: 0 auto;
+    box-sizing: border-box;
+    text-align: center;
 }
 
-.testimonial-section {
-  padding: 20px;
-  margin: 0;
+.testimonial-section h3 {
+    text-align: center;
+    margin-bottom: 30px;
 }
 
-.landing-section, section {
-  min-height: 0;
+/* --- Contenedor del carrusel --- */
+
+.testimonial-section .testimonial-carousel-wrapper {
+    position: relative;
+    width: 100%;
+    max-width: 1200px;
+    min-width: 0;
+    margin: 0 auto;
+    padding: 0 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
 }
 
-.testimonial-container {
-  display: flex;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x mandatory;
-  width: 100%;
-  gap: 30px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  max-height: fit-content;
+.testimonial-section .testimonial-container {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: stretch;
+
+    width: 100%;
+    min-width: 0;
+    gap: 30px;
+    padding: 8px 0 16px;
+
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+
+    scrollbar-width: none;
+    -ms-overflow-style: none;
 }
 
-.testimonial-container::-webkit-scrollbar {
-  display: none;
+.testimonial-section .testimonial-container::-webkit-scrollbar {
+    display: none;
 }
 
-.testimonial-item {
-  background-color: #ffffff;
-  padding: 20px 30px;
-  border-radius: 8px;
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-  flex-shrink: 0;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  /* CAMBIO CRUCIAL: Mantiene el contenido pegado a la parte superior */
-  justify-content: flex-start;
-  scroll-snap-align: center;
-  margin: 0 10px;
+/* --- Tarjetas: 3 columnas --- */
+
+.testimonial-section .testimonial-item {
+    flex: 0 0 calc((100% - 60px) / 3);
+    width: auto;
+    min-width: 0;
+    max-width: none;
+
+    background-color: #ffffff;
+    padding: 24px;
+    margin: 0;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.08);
+
+    box-sizing: border-box;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+
+    scroll-snap-align: start;
 }
 
-.testimonial-text-content {
-  overflow: hidden;
-  transition: height 0.3s ease-out; /* Animación de expansión */
-  position: relative;
+.testimonial-section .testimonial-item h5 {
+    color: #b10e58;
+    font-size: 1.25rem;
+    margin: 0 0 16px;
 }
 
-.testimonial-text-content p {
-  margin: 0;
+/* --- Contenido de los testimonios --- */
+
+.testimonial-section .testimonial-text-content {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    transition: height 0.3s ease-out;
 }
 
-.read-more-btn {
-  background: none;
-  border: none;
-  color: #007bff; /* Color del enlace, puedes cambiarlo */
-  cursor: pointer;
-  font-size: 0.9em;
-  margin-top: 10px;
-  padding: 0;
-  text-decoration: underline;
+.testimonial-section .testimonial-text-content p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.65;
+    white-space: normal;
+    overflow-wrap: anywhere;
 }
 
-.read-more-btn:hover {
-  text-decoration: none;
+/* --- Leer más --- */
+
+.testimonial-section .read-more-btn {
+    background: none;
+    border: none;
+    color: #b10e58;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-top: 15px;
+    padding: 0;
+    text-decoration: underline;
 }
 
-/* --- Flechas de Carrusel --- */
-.carousel-arrow {
-  background-color: rgba(0, 0, 0, 0.5);
-  color: #fff;
-  border: none;
-  border-radius: 50%;
-  width: 40px;
-  height: 40px;
-  font-size: 1.5em;
-  cursor: pointer;
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background-color 0.3s ease;
+.testimonial-section .read-more-btn:hover {
+    color: #790d3d;
+    text-decoration: none;
 }
 
-.carousel-arrow:hover {
-  background-color: rgba(0, 0, 0, 0.8);
+/* --- Flechas --- */
+
+.testimonial-section .carousel-arrow {
+    background-color: #b10e58;
+    color: #ffffff;
+    border: none;
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 10;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.3s ease;
 }
 
-.carousel-arrow.left {
-  left: 10px;
+.testimonial-section .carousel-arrow:hover {
+    background-color: #790d3d;
 }
 
-.carousel-arrow.right {
-  right: 10px;
+.testimonial-section .carousel-arrow.left {
+    left: 0;
+}
+
+.testimonial-section .carousel-arrow.right {
+    right: 0;
+}
+
+/* --- Tablet: 2 columnas --- */
+
+@media (max-width: 991px) {
+    .testimonial-section .testimonial-item {
+        flex: 0 0 calc((100% - 30px) / 2);
+    }
+}
+
+/* --- Móvil: 1 columna --- */
+
+@media (max-width: 575px) {
+    .testimonial-section.landing-section {
+        padding: 30px 12px;
+    }
+
+    .testimonial-section .testimonial-carousel-wrapper {
+        padding: 0 32px;
+    }
+
+    .testimonial-section .testimonial-container {
+        gap: 15px;
+    }
+
+    .testimonial-section .testimonial-item {
+        flex: 0 0 100%;
+        padding: 20px;
+    }
+
+    .testimonial-section .carousel-arrow {
+        width: 28px;
+        height: 28px;
+        font-size: 0.85rem;
+    }
 }

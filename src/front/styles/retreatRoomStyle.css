@@ -249,6 +249,16 @@
     right: 0;
 }
 
+.testimonials-style {
+  display: flex;
+  margin: 0;
+  padding: 0;
+}
+
+.trustpilot {
+  padding: 20px;
+}
+
 /* RESPONSIVE */
 
 @media (max-width: 767px) {

@@ -1,4 +1,3 @@
-
 import os
 from flask import Flask, request, jsonify, url_for, send_from_directory, render_template, redirect, abort
 from flask_cors import CORS
