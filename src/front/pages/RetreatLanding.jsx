@@ -7,22 +7,23 @@ import { RetreatIntegrate } from "../components/RetreatRevitalisation.jsx";
 import "../styles/retreatStyle.css";
 import "../styles/retreatCopy.css";
 import "../styles/retreatRevitalisation.css";
-import heroImage from "../images/eventoplaya.png";
-import playImage from "../images/picotea.jpg";
-import moveImage from "../images/clasedeyogajuntoalmar.png";
-import createImage from "../images/arte.jpg";
-import dayImage from "../images/breatheflow.jpg";
+import heroImage from "../images/eventoplaya.webp";
+import playImage from "../images/picotea.webp";
+import moveImage from "../images/clasedeyogajuntoalmar.webp";
+import createImage from "../images/arte.webp";
+import dayImage from "../images/breatheflow.webp";
 import houseImage from "../images/Surfhouse_3.jpeg";
-import terraceImage from "../images/Surfhouse_5.jpeg";
+import terraceImage from "../images/Surfhouse_5.webp";
 import livingRoomImage from "../images/Surfhouse_2.jpeg";
-import privateRoomImage from "../images/habIndi.png";
-import doubleRoomImage  from "../images/hab2.png";
-import sharedRoomImage from "../images/hab4.png";
+import privateRoomImage from "../images/habIndi.webp";
+import doubleRoomImage from "../images/hab2.webp";
+import sharedRoomImage from "../images/hab4.webp";
+import imaginateaqui from "../images/imaginateaqui.webp";
+import benefits from "../images/benefits.webp";
+import lalaja from "../images/lalaja.webp";
+import victoria from "../images/victoriatwg.webp";
 import { Link } from "react-router-dom";
-import imaginateaqui from "../images/imaginateaqui.jpeg";
-import benefits from "../images/benefits.png";
-import lalaja from "../images/lalaja.jpg";
-import victoria from "../images/victoriatwg.jpg";
+import { SEO } from "../components/SEO.jsx";
 
 
 
@@ -279,30 +280,46 @@ export const RetreatLanding = () => {
         };
     }, [isGalleryOpen]);
 
-    useEffect(() => {
-        const previousTitle = document.title;
-        let meta = document.querySelector('meta[name="description"]');
-        const existed = Boolean(meta);
-        if (!meta) {
-            meta = document.createElement("meta");
-            meta.name = "description";
-            document.head.appendChild(meta);
-        }
-        const previousDescription = meta.getAttribute("content");
-        document.title = t("retreat_meta_title");
-        meta.setAttribute("content", t("retreat_meta_description"));
-        return () => {
-            document.title = previousTitle;
-            if (!existed) meta.remove();
-            else if (previousDescription === null) meta.removeAttribute("content");
-            else meta.setAttribute("content", previousDescription);
-        };
-    }, [t, i18n.language]);
+    
 
-    if (loading || error || !retreat) return <main className="retreat-page retreat-landing-page"><section><p role="status">{loading ? t("retreat_loading", "Cargando retiro…") : error || t("retreat_unavailable", "Retiro no disponible")}</p></section><RetreatContact /></main>;
+if (loading || error || !retreat) {
+    return (
+        <>
+            <SEO
+                title={t("retreat_meta_title")}
+                description={t("retreat_meta_description")}
+                canonical="/retiro"
+                image={heroImage}
+            />
+
+            <main className="retreat-page retreat-landing-page">
+                <section>
+                    <p role="status">
+                        {loading
+                            ? t("retreat_loading", "Cargando retiro…")
+                            : error || t(
+                                "retreat_unavailable",
+                                "Retiro no disponible"
+                            )
+                        }
+                    </p>
+                </section>
+
+                <RetreatContact />
+            </main>
+        </>
+    );
+}
 
     return (
         <>
+
+            <SEO
+                title={t("retreat_meta_title")}
+                description={t("retreat_meta_description")}
+                canonical="/retiro"
+                image={images.hero}
+            />
             <main className="retreat-page retreat-landing-page">
 
                 {/* HERO */}
@@ -443,7 +460,7 @@ export const RetreatLanding = () => {
                                     className="retreat-schedule-item"
                                     key={item.id}
                                 >
-                                    <h4>{item.title}</h4>
+                                    <h3>{item.title}</h3>
                                     <p>{item.description}</p>
                                 </div>
                             ))}
@@ -465,8 +482,12 @@ export const RetreatLanding = () => {
                             </span>
                             <h2>{t("retreat_destination")}</h2>
                             <p>{t("retreat_destination_text")}</p>
-                            <img {...photoProps(images.grancanaria)} src={images.grancanaria} alt={t("retreat_destination", "Gran Canaria")} fetchPriority="high" />
-
+                            <img
+                                {...photoProps(images.grancanaria)}
+                                src={images.grancanaria}
+                                alt={t("retreat_destination", "Gran Canaria")}
+                                loading="lazy"
+                            />
                             <h3 className="retreat-house-name">
                                 {houseName || t("retreat_house_title_generic", "Nuestra casa durante el retiro.")}
                             </h3>

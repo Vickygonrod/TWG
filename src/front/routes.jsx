@@ -1,79 +1,260 @@
+import { lazy } from "react";
 
 import {
-  createBrowserRouter,
-  createRoutesFromElements,
-  Route,
+    createBrowserRouter,
+    createRoutesFromElements,
+    Route,
 } from "react-router-dom";
+
 import { Layout } from "./Layout";
-import { Home } from "./pages/Home";
-import { Single } from "./pages/Single";
-import { Demo } from "./pages/Demo";
-import { Landing } from "./pages/Landing";
-import { Success } from "./pages/Success";
-import { Cancel } from "./pages/Cancel";
-import { ContactForm } from "./pages/ContactForm";
-import { Cookies } from "./pages/Cookies.jsx";
-import { PrivacyPolicy } from "./components/PrivacyPolicy.jsx";
-import { EventRegistration } from "./pages/EventRegistration.jsx";
-import { AdminLogin } from "./components/AdminLoging.jsx";
-import { LeadMagnetLanding } from "./pages/LeadMagnetLanding.jsx";
-import { UpcomingEvents } from "./components/UpcomingEvents.jsx";
-import { EventDetails } from "./components/EventDetails.jsx";
-import { EventsHub } from "./pages/EventsHub.jsx";
-import UploadPhotoForm from "./pages/UploadPhotoForm.jsx";
-import { AdminDashboard } from "./pages/AdminDashboard.jsx";
-import { EventSuccess } from "./pages/EventSuccess.jsx";
-import { EventsCarousel } from "./components/EventsCarousel.jsx";
-import { WaitlistLanding } from "./pages/WaitlistLanding.jsx";
-import { EventInfoLanding } from "./pages/EventInfoLanding.jsx";
-import { RetreatLanding } from "./pages/RetreatLanding.jsx";
-import { RetreatRoom } from "./pages/RetreatRoom.jsx";
-import { RetreatConfirmation } from "./pages/RetreatConfirmation";
-import { RetreatWelcome } from "./pages/RetreatWelcome";
-import { BookingConditions } from "./components/BookingConditions.jsx";
 
+// Helper para componentes con named exports
+const lazyPage = (importFn, exportName) =>
+    lazy(() =>
+        importFn().then(module => ({
+            default: module[exportName]
+        }))
+    );
 
+// Páginas principales
+const Home = lazyPage(
+    () => import("./pages/Home"),
+    "Home"
+);
+
+const Single = lazyPage(
+    () => import("./pages/Single"),
+    "Single"
+);
+
+const Demo = lazyPage(
+    () => import("./pages/Demo"),
+    "Demo"
+);
+
+const Landing = lazyPage(
+    () => import("./pages/Landing"),
+    "Landing"
+);
+
+const ContactForm = lazyPage(
+    () => import("./pages/ContactForm"),
+    "ContactForm"
+);
+
+const LeadMagnetLanding = lazyPage(
+    () => import("./pages/LeadMagnetLanding.jsx"),
+    "LeadMagnetLanding"
+);
+
+// Compras
+const Success = lazyPage(
+    () => import("./pages/Success"),
+    "Success"
+);
+
+const Cancel = lazyPage(
+    () => import("./pages/Cancel"),
+    "Cancel"
+);
+
+// Páginas legales
+const Cookies = lazyPage(
+    () => import("./pages/Cookies.jsx"),
+    "Cookies"
+);
+
+const PrivacyPolicy = lazyPage(
+    () => import("./components/PrivacyPolicy.jsx"),
+    "PrivacyPolicy"
+);
+
+const BookingConditions = lazyPage(
+    () => import("./components/BookingConditions.jsx"),
+    "BookingConditions"
+);
+
+// Eventos
+const EventRegistration = lazyPage(
+    () => import("./pages/EventRegistration.jsx"),
+    "EventRegistration"
+);
+
+const UpcomingEvents = lazyPage(
+    () => import("./components/UpcomingEvents.jsx"),
+    "UpcomingEvents"
+);
+
+const EventDetails = lazyPage(
+    () => import("./components/EventDetails.jsx"),
+    "EventDetails"
+);
+
+const EventsHub = lazyPage(
+    () => import("./pages/EventsHub.jsx"),
+    "EventsHub"
+);
+
+const EventSuccess = lazyPage(
+    () => import("./pages/EventSuccess.jsx"),
+    "EventSuccess"
+);
+
+const EventsCarousel = lazyPage(
+    () => import("./components/EventsCarousel.jsx"),
+    "EventsCarousel"
+);
+
+const WaitlistLanding = lazyPage(
+    () => import("./pages/WaitlistLanding.jsx"),
+    "WaitlistLanding"
+);
+
+const EventInfoLanding = lazyPage(
+    () => import("./pages/EventInfoLanding.jsx"),
+    "EventInfoLanding"
+);
+
+// Retiros
+const RetreatLanding = lazyPage(
+    () => import("./pages/RetreatLanding.jsx"),
+    "RetreatLanding"
+);
+
+const RetreatRoom = lazyPage(
+    () => import("./pages/RetreatRoom.jsx"),
+    "RetreatRoom"
+);
+
+const RetreatConfirmation = lazyPage(
+    () => import("./pages/RetreatConfirmation"),
+    "RetreatConfirmation"
+);
+
+const RetreatWelcome = lazyPage(
+    () => import("./pages/RetreatWelcome"),
+    "RetreatWelcome"
+);
+
+// Administración
+const AdminLogin = lazyPage(
+    () => import("./components/AdminLoging.jsx"),
+    "AdminLogin"
+);
+
+const AdminDashboard = lazyPage(
+    () => import("./pages/AdminDashboard.jsx"),
+    "AdminDashboard"
+);
+
+// Este componente utiliza default export
+const UploadPhotoForm = lazy(
+    () => import("./pages/UploadPhotoForm.jsx")
+);
 
 export const router = createBrowserRouter(
-  createRoutesFromElements(
-    // CreateRoutesFromElements function allows you to build route elements declaratively.
-    // Create your routes here, if you want to keep the Navbar and Footer in all views, add your new routes inside the containing Route.
-    // Root, on the contrary, create a sister Route, if you have doubts, try it!
-    // Note: keep in mind that errorElement will be the default page when you don't get a route, customize that page to make your project more attractive.
-    // Note: The child paths of the Layout element replace the Outlet component with the elements contained in the "element" attribute of these child paths.
+    createRoutesFromElements(
 
-    // Root Route: All navigation will start from here.
-    <Route path="/" element={<Layout />} errorElement={<h1>Not found!</h1>} >
+        <Route
+            path="/"
+            element={<Layout />}
+            errorElement={<h1>Not found!</h1>}
+        >
 
-      {/* Nested Routes: Defines sub-routes within the BaseHome component. */}
-      <Route path="/" element={<Home />} />
-      <Route path="/single/:theId" element={<Single />} />  {/* Dynamic route for single items */}
-      <Route path="/demo" element={<Demo />} />
-      <Route path="/eBook" element={<Landing />} />
-      <Route path="/success" element={<Success />} />
-      <Route path="/cancel" element={<Cancel />} />
-      <Route path="/contact" element={<ContactForm />} />
-      <Route path="/cookies" element={<Cookies />} />
-      <Route path="/privacy" element={<PrivacyPolicy />} />
-      <Route path="/eventregistration" element={<EventRegistration />} />
-      <Route path="/adminlogin" element={<AdminLogin />} />
-      <Route path="/quickguide" element={<LeadMagnetLanding />} />
-      <Route path="/upcomingevents" element={<UpcomingEvents />} />
-      <Route path="/events/:id" element={<EventDetails />} />
-      <Route path="/eventshub" element={<EventsHub />} />
-      <Route path="/uploadphotos/:id" element={<UploadPhotoForm />} />
-      <Route path="/admin-dashboard" element={<AdminDashboard />} />
-      <Route path="/event-success" element={<EventSuccess />} />
-      <Route path="/carrousel" element={<EventsCarousel />} />
-      <Route path="/listaespera" element={<WaitlistLanding />} />
-      <Route path="/informacion" element={<EventInfoLanding />} />
-      <Route path="/retiro" element={<RetreatLanding />} />
-      <Route path="/retiro/room/:roomId" element={<RetreatRoom />} />
-      <Route path="/retiro/confirmacion" element={<RetreatConfirmation />} />
-      <Route path="/retiro/bienvenida" element={<RetreatWelcome />} />
-      <Route path="/booking-conditions" element={<BookingConditions />} />
+            <Route path="/" element={<Home />} />
 
+            <Route
+                path="/single/:theId"
+                element={<Single />}
+            />
 
-    </Route>
-  )
+            <Route path="/demo" element={<Demo />} />
+            <Route path="/eBook" element={<Landing />} />
+            <Route path="/success" element={<Success />} />
+            <Route path="/cancel" element={<Cancel />} />
+            <Route path="/contact" element={<ContactForm />} />
+            <Route path="/cookies" element={<Cookies />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+
+            <Route
+                path="/eventregistration"
+                element={<EventRegistration />}
+            />
+
+            <Route path="/adminlogin" element={<AdminLogin />} />
+
+            <Route
+                path="/quickguide"
+                element={<LeadMagnetLanding />}
+            />
+
+            <Route
+                path="/upcomingevents"
+                element={<UpcomingEvents />}
+            />
+
+            <Route
+                path="/events/:id"
+                element={<EventDetails />}
+            />
+
+            <Route path="/eventshub" element={<EventsHub />} />
+
+            <Route
+                path="/uploadphotos/:id"
+                element={<UploadPhotoForm />}
+            />
+
+            <Route
+                path="/admin-dashboard"
+                element={<AdminDashboard />}
+            />
+
+            <Route
+                path="/event-success"
+                element={<EventSuccess />}
+            />
+
+            <Route
+                path="/carrousel"
+                element={<EventsCarousel />}
+            />
+
+            <Route
+                path="/listaespera"
+                element={<WaitlistLanding />}
+            />
+
+            <Route
+                path="/informacion"
+                element={<EventInfoLanding />}
+            />
+
+            <Route
+                path="/retiro"
+                element={<RetreatLanding />}
+            />
+
+            <Route
+                path="/retiro/room/:roomId"
+                element={<RetreatRoom />}
+            />
+
+            <Route
+                path="/retiro/confirmacion"
+                element={<RetreatConfirmation />}
+            />
+
+            <Route
+                path="/retiro/bienvenida"
+                element={<RetreatWelcome />}
+            />
+
+            <Route
+                path="/booking-conditions"
+                element={<BookingConditions />}
+            />
+
+        </Route>
+    )
 );

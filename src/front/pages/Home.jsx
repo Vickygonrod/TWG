@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import logo from "../images/logo.png";
+import logo from "../images/logo.webp";
 import NewsletterSignUpPopup from '../components/NewsletterSignUpPopup.jsx';
 import { EventsCarousel } from '../components/EventsCarousel.jsx';
 import '../styles/communityHome.css';

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import '../styles/landingStyle.css';
-import eventImage from '../images/valencia.jpg'; 
+import eventImage from '../images/valencia.webp'; 
 import { useNavigate, Link } from 'react-router-dom';
 
 export const EventInfoLanding = ({ checkoutPath = '/events/checkout/event-id' }) => {

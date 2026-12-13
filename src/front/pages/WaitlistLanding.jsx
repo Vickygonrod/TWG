@@ -3,7 +3,7 @@ import axios from 'axios';
 import { useTranslation } from 'react-i18next';
 import '../styles/landingStyle.css';
 // Puedes usar una imagen diferente o la misma si aplica
-import eventImage from '../images/breatheflow.jpg'; 
+import eventImage from '../images/breatheflow.webp'; 
 import { Link } from 'react-router-dom';
 
 export const WaitlistLanding = () => {

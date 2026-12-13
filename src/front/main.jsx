@@ -1,16 +1,16 @@
 // main.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css'; // Global styles for your application
 import { RouterProvider } from "react-router-dom"; // Import RouterProvider to use the router
 import { router } from "./routes"; // Import the router configuration
 import { StoreProvider } from './hooks/useGlobalReducer'; // Import the StoreProvider for global state management
 import { BackendURL } from './components/BackendURL'; // Assuming this component exists
-import { CookieConsentContext } from './components/CookieConsentContext'; // Import the new context
+import { CookieConsentContext } from './components/CookieConsentContext'; // Import the new context3
 
-import '../i18n.js'; // Importa la configuración de i18n
-import { I18nextProvider } from 'react-i18next'; // Importa el proveedor de contexto de i18next
-import i18n from 'i18next'; // Importa la instancia de i18n configurada
+import i18n from '../i18n.js';
+import { I18nextProvider } from 'react-i18next';
+import { LoadingScreen } from './components/LoadingScreen';
 
 // --- Funciones de inicialización de scripts de terceros (EJEMPLOS) ---
 // **IMPORTANTE:** Reemplaza estas funciones con el código real de tus scripts.
@@ -101,19 +101,24 @@ const Main = () => {
               <BackendURL/ >
         </React.StrictMode>
         );
-    return (
-        <React.StrictMode>
-            {/* Provee el contexto de consentimiento de cookies a toda la aplicación */}
-            <CookieConsentContext.Provider value={{ cookieConsentStatus, setCookieConsentStatus }}>
-                {/* Provide global state to all components */}
-                <StoreProvider>
-                    {/* Set up routing for the application */}
-                    <RouterProvider router={router}>
-                    </RouterProvider>
-                </StoreProvider>
-            </CookieConsentContext.Provider>
-        </React.StrictMode>
-    );
+        return (
+            <React.StrictMode>
+                <I18nextProvider i18n={i18n}>
+                    <CookieConsentContext.Provider
+                        value={{
+                            cookieConsentStatus,
+                            setCookieConsentStatus
+                        }}
+                    >
+                        <StoreProvider>
+                            <Suspense fallback={<LoadingScreen />}>
+                                <RouterProvider router={router} />
+                            </Suspense>
+                        </StoreProvider>
+                    </CookieConsentContext.Provider>
+                </I18nextProvider>
+            </React.StrictMode>
+        );
 }
 
 // Render the Main component into the root DOM element.
