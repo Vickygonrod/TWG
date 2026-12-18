@@ -1,68 +1,148 @@
-import React, { useState, startTransition } from "react"; // Importa useState y startTransition
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import "../styles/navbar.css";
 import logo from "../images/logo.png";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
+import { getRetreatPath } from "../data/retreatPaths.js";
 
 export const Navbar = () => {
+
     const { t, i18n } = useTranslation();
-    // Estado para controlar la apertura/cierre del menú de hamburguesa
+    const location = useLocation();
+
     const [isNavCollapsed, setIsNavCollapsed] = useState(true);
 
-    const handleNavCollapse = () => setIsNavCollapsed(!isNavCollapsed);
+    const handleNavCollapse = () =>
+        setIsNavCollapsed(!isNavCollapsed);
 
-    const changeLanguage = (lng) => {
-        startTransition(() => {
-            i18n.changeLanguage(lng);
-        });
-    };
+    // Determinar si estamos dentro del blog
+
+    const isEnglishBlog =
+        location.pathname === "/en/blog" ||
+        location.pathname.startsWith("/en/blog/");
+
+    const isSpanishBlog =
+        location.pathname === "/blog" ||
+        location.pathname.startsWith("/blog/");
+
+    // Determinar el idioma actual
+
+    const isEnglish = isEnglishBlog
+        ? true
+        : isSpanishBlog
+            ? false
+            : (i18n.resolvedLanguage || i18n.language || "es")
+                .toLowerCase()
+                .startsWith("en");
+
+    const blogPath = isEnglish ? "/en/blog" : "/blog";
 
     return (
-        // Utiliza la estructura y clases de Navbar de Bootstrap
+
         <nav className="navbar navbar-expand-lg navbar-light bg-light">
-            <div className="container-fluid"> {/* container-fluid para ancho completo */}
-                {/* Logo a la izquierda */}
+
+            <div className="container-fluid">
+
+                {/* LOGO */}
+
                 <Link to="/" className="navbar-brand">
-                    <img src={logo} alt="logo de The Women's Ground" className="navbar-logo" />
+
+                    <img
+                        src={logo}
+                        alt="The Women's Ground"
+                        className="navbar-logo"
+                    />
+
                 </Link>
 
-                {/* Botón de Hamburguesa (Toggler) */}
+                {/* MENÚ HAMBURGUESA */}
+
                 <button
                     className="navbar-toggler"
                     type="button"
-                    data-bs-toggle="collapse" // Atributo de Bootstrap para el colapso
-                    data-bs-target="#navbarNav" // ID del elemento a colapsar
+                    data-bs-toggle="collapse"
+                    data-bs-target="#navbarNav"
                     aria-controls="navbarNav"
-                    aria-expanded={!isNavCollapsed ? "true" : "false"} // Controla el estado del aria-expanded
+                    aria-expanded={!isNavCollapsed ? "true" : "false"}
                     aria-label="Toggle navigation"
-                    onClick={handleNavCollapse} // Nuestro manejador de clic
+                    onClick={handleNavCollapse}
                 >
+
                     <span className="navbar-toggler-icon"></span>
+
                 </button>
 
-                {/* Contenido del menú colapsable */}
-                <div className={`${isNavCollapsed ? 'collapse' : ''} navbar-collapse justify-content-end`} id="navbarNav">
-                    <div className="navbar-nav"> {/* Usamos navbar-nav para agrupar los enlaces */}
-                        <Link to="/retiro" className="nav-link"> {/* nav-link para estilos de Bootstrap */}
-                            <span className="text">{t('navbar_retreat')}</span>
+                {/* NAVEGACIÓN */}
+
+                <div
+                    className={`${isNavCollapsed ? 'collapse' : ''} navbar-collapse justify-content-end`}
+                    id="navbarNav"
+                >
+
+                    <div className="navbar-nav">
+
+                       <Link
+                            to={getRetreatPath(isEnglish ? "en" : "es")}
+                            className="nav-link"
+                        >
+
+                            <span className="text">
+                                {t('navbar_retreat')}
+                            </span>
+
                         </Link>
-                        <Link to="/ebook" className="nav-link"> {/* nav-link para estilos de Bootstrap */}
-                            <span className="text">{t('navbar')}</span>
+
+                        <Link to="/ebook" className="nav-link">
+
+                            <span className="text">
+                                {t('navbar')}
+                            </span>
+
                         </Link>
+
                         <Link to="/eventshub" className="nav-link">
-                            <span className="text">{t('navbar_events')}</span>
+
+                            <span className="text">
+                                {t('navbar_events')}
+                            </span>
+
                         </Link>
+
+                        {/* BLOG */}
+
+                        <Link to={blogPath} className="nav-link">
+
+                            <span className="text">
+                                Blog
+                            </span>
+
+                        </Link>
+
                         <Link to="/contact" className="nav-link">
-                            <span className="text">{t('navbar_contact')}</span>
+
+                            <span className="text">
+                                {t('navbar_contact')}
+                            </span>
+
                         </Link>
-                        {/* El LanguageSwitcher lo incluimos directamente aquí */}
-                        <div className="languageSwitcher d-flex align-items-center ms-lg-3"> {/* Agrega ms-lg-3 para un margen a la izquierda en pantallas grandes */}
+
+                        {/* SELECTOR DE IDIOMA */}
+
+                        <div className="languageSwitcher d-flex align-items-center ms-lg-3">
+
                             <LanguageSwitcher />
+
                         </div>
+
                     </div>
+
                 </div>
+
             </div>
+
         </nav>
+
     );
+
 };

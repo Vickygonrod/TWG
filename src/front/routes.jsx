@@ -1,10 +1,14 @@
-import { lazy } from "react";
+import React, { lazy, useEffect } from "react";
 
 import {
     createBrowserRouter,
     createRoutesFromElements,
     Route,
+    Navigate,
+    useLocation
 } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+import { RETREAT_PATHS } from "./data/retreatPaths.js";
 
 import { Layout } from "./Layout";
 
@@ -136,6 +140,18 @@ const RetreatWelcome = lazyPage(
     "RetreatWelcome"
 );
 
+// Blog
+
+const Blog = lazyPage(
+    () => import("./pages/Blog.jsx"),
+    "Blog"
+);
+
+const BlogArticle = lazyPage(
+    () => import("./pages/BlogArticle.jsx"),
+    "BlogArticle"
+);
+
 // Administración
 const AdminLogin = lazyPage(
     () => import("./components/AdminLoging.jsx"),
@@ -151,6 +167,40 @@ const AdminDashboard = lazyPage(
 const UploadPhotoForm = lazy(
     () => import("./pages/UploadPhotoForm.jsx")
 );
+
+const LocalizedRetreatLanding = ({ language }) => {
+
+    const { i18n } = useTranslation();
+
+    useEffect(() => {
+
+        const currentLanguage =
+            i18n.language?.split("-")[0];
+
+        if (currentLanguage !== language) {
+            i18n.changeLanguage(language);
+        }
+
+    }, [language, i18n]);
+
+    return <RetreatLanding />;
+
+};
+
+const LegacyRetreatRedirect = () => {
+
+    const { search, hash } = useLocation();
+
+    return (
+
+        <Navigate
+            to={`${RETREAT_PATHS.es}${search}${hash}`}
+            replace
+        />
+
+    );
+
+};
 
 export const router = createBrowserRouter(
     createRoutesFromElements(
@@ -175,6 +225,11 @@ export const router = createBrowserRouter(
             <Route path="/contact" element={<ContactForm />} />
             <Route path="/cookies" element={<Cookies />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/blog" element={<Blog language="es" />} />
+            <Route path="/blog/:slug" element={<BlogArticle language="es" />} />
+            <Route path="/en/blog" element={<Blog language="en" />} />
+            <Route path="/en/blog/:slug" element={<BlogArticle language="en" />} />
+            
 
             <Route
                 path="/eventregistration"
@@ -230,9 +285,25 @@ export const router = createBrowserRouter(
                 element={<EventInfoLanding />}
             />
 
+            {/* RETIRO ESPAÑOL */}
+
+            <Route
+                path={RETREAT_PATHS.es}
+                element={<LocalizedRetreatLanding language="es" />}
+            />
+
+            {/* RETIRO INGLÉS */}
+
+            <Route
+                path={RETREAT_PATHS.en}
+                element={<LocalizedRetreatLanding language="en" />}
+            />
+
+            {/* ANTIGUA URL */}
+
             <Route
                 path="/retiro"
-                element={<RetreatLanding />}
+                element={<LegacyRetreatRedirect />}
             />
 
             <Route

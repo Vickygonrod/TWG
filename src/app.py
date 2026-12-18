@@ -1,5 +1,5 @@
 import os
-from flask import Flask, request, jsonify, url_for, send_from_directory, render_template, redirect, abort
+from flask import Flask, request, jsonify, url_for, send_from_directory, render_template, redirect, abort, Response
 from flask_cors import CORS
 from flask_migrate import Migrate
 from flask_swagger import swagger
@@ -9,14 +9,15 @@ from flask_wtf.csrf import CSRFProtect, validate_csrf, CSRFError
 from wtforms.validators import ValidationError
 from datetime import timedelta 
 from api.utils import APIException, generate_sitemap
-from api.models import db, Order, Subscriber, Admins
+from api.models import db, Order, Subscriber, Admins, BlogPost
 from api.routes import api
 from api.admin import setup_admin
 from api.commands import setup_commands
 from api.config import Config
 import stripe
 from api.services.email_service import send_contact_form_email # ¡NUEVO! Importar la función
-
+import xml.etree.ElementTree as ET
+from api.blog_pages import register_blog_pages
 
 # Stripe conf
 stripe.api_key = Config.STRIPE_SECRET_KEY
@@ -136,6 +137,7 @@ setup_commands(app)
 
 # Add all endpoints form the API with a "api" prefix
 app.register_blueprint(api, url_prefix='/api')
+register_blog_pages(app, static_file_dir)
 
 # Handle/serialize errors like a JSON object
 
@@ -163,6 +165,139 @@ def sitemap():
 
 # any other endpoint will try to serve it like a static file
 
+@app.route('/retiro', methods=['GET'])
+def redirect_old_retreat_url():
+
+    destination = '/retiro-creativo-para-mujeres'
+
+    if request.query_string:
+
+        destination += '?' + request.query_string.decode(
+            'utf-8',
+            errors='replace'
+        )
+
+    return redirect(destination, code=301)
+
+@app.route('/sitemap.xml', methods=['GET'])
+def public_sitemap():
+
+    site_url = "https://www.thewomensground.com"
+
+    root = ET.Element(
+        "urlset",
+        {
+            "xmlns": "http://www.sitemaps.org/schemas/sitemap/0.9",
+            "xmlns:xhtml": "http://www.w3.org/1999/xhtml"
+        }
+    )
+
+    def add_url(path, alternates=None):
+
+        url = ET.SubElement(root, "url")
+
+        ET.SubElement(url, "loc").text = (
+            f"{site_url}{path}"
+        )
+
+        if alternates:
+
+            for language, alternate_path in alternates.items():
+
+                ET.SubElement(
+                    url,
+                    "xhtml:link",
+                    {
+                        "rel": "alternate",
+                        "hreflang": language,
+                        "href": f"{site_url}{alternate_path}"
+                    }
+                )
+
+    # PÁGINAS GENERALES
+
+    static_pages = [
+        "/",
+        "/eBook",
+        "/eventshub",
+        "/quickguide",
+        "/contact"
+    ]
+
+    for path in static_pages:
+
+        add_url(path)
+
+    # RETIRO BILINGÜE
+
+    retreat_alternates = {
+        "es": "/retiro-creativo-para-mujeres",
+        "en": "/en/creative-retreat-for-women"
+    }
+
+    for path in retreat_alternates.values():
+
+        add_url(path, retreat_alternates)
+
+    # PÁGINAS PRINCIPALES DEL BLOG
+
+    blog_alternates = {
+        "es": "/blog",
+        "en": "/en/blog"
+    }
+
+    for path in blog_alternates.values():
+
+        add_url(path, blog_alternates)
+
+    # ARTÍCULOS PUBLICADOS
+
+    posts = BlogPost.query.with_entities(
+        BlogPost.slug_es,
+        BlogPost.slug_en,
+        BlogPost.published_es,
+        BlogPost.published_en
+    ).filter(
+        db.or_(
+            BlogPost.published_es.is_(True),
+            BlogPost.published_en.is_(True)
+        )
+    ).all()
+
+    for post in posts:
+
+        alternates = {}
+
+        if post.published_es and post.slug_es:
+
+            alternates["es"] = (
+                f"/blog/{post.slug_es}"
+            )
+
+        if post.published_en and post.slug_en:
+
+            alternates["en"] = (
+                f"/en/blog/{post.slug_en}"
+            )
+
+        for path in alternates.values():
+
+            add_url(path, alternates)
+
+    xml = ET.tostring(
+        root,
+        encoding="utf-8",
+        xml_declaration=True
+    )
+
+    response = Response(
+        xml,
+        mimetype="application/xml"
+    )
+
+    response.headers["Cache-Control"] = "no-cache"
+
+    return response
 
 @app.route('/<path:path>', methods=['GET'])
 def serve_any_other_file(path):

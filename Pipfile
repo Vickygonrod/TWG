@@ -28,6 +28,8 @@ celery = "*"
 redis = "*"
 flask-wtf = "*"
 wtforms-sqlalchemy = "*"
+markdown-it-py = "*"
+beautifulsoup4 = "*"
 
 [requires]
 python_version = "3.13"

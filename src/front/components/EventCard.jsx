@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { es, enUS } from 'date-fns/locale';
 import { Link } from 'react-router-dom';
 import '../styles/EventCard.css';
+import { getRetreatPath } from "../data/retreatPaths.js";
 
 export const EventCard = ({ event, isHero }) => {
   const { t, i18n } = useTranslation();
@@ -25,7 +26,7 @@ export const EventCard = ({ event, isHero }) => {
   };
 
     const eventUrl = event.event_type === "retiro"
-    ? "/retiro"
+    ? getRetreatPath(i18n.language)
     : `/events/${event.id}`;
 
   return (

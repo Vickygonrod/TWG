@@ -290,6 +290,15 @@ if (loading || error || !retreat) {
                 description={t("retreat_meta_description")}
                 canonical="/retiro"
                 image={heroImage}
+                alternates={{
+                    es: "/retiro-creativo-para-mujeres",
+                    en: "/en/creative-retreat-for-women"
+                }}
+                pageLanguage={
+                    retreatCanonical === RETREAT_PATHS.en
+                        ? "en"
+                        : "es"
+                }
             />
 
             <main className="retreat-page retreat-landing-page">
@@ -319,6 +328,15 @@ if (loading || error || !retreat) {
                 description={t("retreat_meta_description")}
                 canonical="/retiro"
                 image={images.hero}
+                alternates={{
+                    es: "/retiro-creativo-para-mujeres",
+                    en: "/en/creative-retreat-for-women"
+                }}
+                pageLanguage={
+                    retreatCanonical === RETREAT_PATHS.en
+                        ? "en"
+                        : "es"
+                }
             />
             <main className="retreat-page retreat-landing-page">
 

@@ -1,7 +1,7 @@
 import os
 import threading
 from flask import Flask, request, jsonify, url_for, Blueprint, send_from_directory, current_app
-from api.models import db, User, Subscriber, Admins, Contact, Order, EventParticipant, Event, InformationRequest, Reservation, RetreatDetails, Photo, RetreatRoom, RetreatPaymentOption, ReservationPayment 
+from api.models import db, User, Subscriber, Admins, Contact, Order, EventParticipant, Event, InformationRequest, Reservation, RetreatDetails, Photo, RetreatRoom, RetreatPaymentOption, ReservationPayment, BlogPost 
 from datetime import datetime, timedelta
 from api.utils import generate_sitemap, APIException
 from flask_cors import CORS
@@ -3400,3 +3400,169 @@ def create_retreat_reservation():
         return jsonify({
             "error": "No se pudo guardar la reserva"
         }), 500
+
+def get_blog_path(language, slug):
+
+    prefix = "/en/blog" if language == "en" else "/blog"
+
+    return f"{prefix}/{slug}"
+
+def serialize_blog_post(post, language, include_content=False):
+
+    title = getattr(post, f"title_{language}")
+    slug = getattr(post, f"slug_{language}")
+    excerpt = getattr(post, f"excerpt_{language}")
+
+    published_at = getattr(
+        post,
+        f"published_at_{language}"
+    )
+
+    alternate_language = "en" if language == "es" else "es"
+
+    alternate_published = getattr(
+        post,
+        f"published_{alternate_language}"
+    )
+
+    alternate_slug = getattr(
+        post,
+        f"slug_{alternate_language}"
+    )
+
+    data = {
+        "id": post.id,
+        "language": language,
+
+        "title": title,
+        "slug": slug,
+        "excerpt": excerpt,
+
+        "author": post.author,
+        "category": post.category,
+
+        "image_url": post.image_url,
+        "image_alt": getattr(
+            post,
+            f"image_alt_{language}"
+        ) or title,
+
+        "meta_title": getattr(
+            post,
+            f"meta_title_{language}"
+        ) or title,
+
+        "meta_description": getattr(
+            post,
+            f"meta_description_{language}"
+        ) or excerpt,
+
+        "published_at": (
+            published_at.isoformat()
+            if published_at else None
+        ),
+
+        "updated_at": (
+            post.updated_at.isoformat()
+            if post.updated_at else None
+        ),
+
+        "url_path": get_blog_path(language, slug),
+
+        "alternate_language": alternate_language,
+
+        "alternate_slug": (
+            alternate_slug
+            if alternate_published and alternate_slug
+            else None
+        ),
+
+        "alternate_url_path": (
+            get_blog_path(alternate_language, alternate_slug)
+            if alternate_published and alternate_slug
+            else None
+        )
+    }
+
+    if include_content:
+        data["content"] = getattr(
+            post,
+            f"content_{language}"
+        )
+
+    return data
+
+@api.route("/blog/<language>", methods=["GET"])
+def get_blog_posts(language):
+
+    if language not in ["es", "en"]:
+
+        return jsonify({
+            "error": "Language not supported"
+        }), 404
+
+    published_column = getattr(
+        BlogPost,
+        f"published_{language}"
+    )
+
+    published_at_column = getattr(
+        BlogPost,
+        f"published_at_{language}"
+    )
+
+    slug_column = getattr(
+        BlogPost,
+        f"slug_{language}"
+    )
+
+    posts = BlogPost.query.filter(
+        published_column.is_(True),
+        slug_column.isnot(None)
+    ).order_by(
+        published_at_column.desc(),
+        BlogPost.id.desc()
+    ).all()
+
+    return jsonify([
+        serialize_blog_post(post, language)
+        for post in posts
+    ]), 200
+
+@api.route("/blog/<language>/<slug>", methods=["GET"])
+def get_blog_post(language, slug):
+
+    if language not in ["es", "en"]:
+
+        return jsonify({
+            "error": "Language not supported"
+        }), 404
+
+    published_column = getattr(
+        BlogPost,
+        f"published_{language}"
+    )
+
+    slug_column = getattr(
+        BlogPost,
+        f"slug_{language}"
+    )
+
+    post = BlogPost.query.filter(
+        published_column.is_(True),
+        slug_column == slug
+    ).first()
+
+    if not post:
+
+        return jsonify({
+            "error": "Article not found"
+        }), 404
+
+    return jsonify(
+        serialize_blog_post(
+            post,
+            language,
+            include_content=True
+        )
+    ), 200

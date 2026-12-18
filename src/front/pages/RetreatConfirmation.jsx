@@ -6,6 +6,7 @@ import { RetreatContact } from "../components/RetreatContact.jsx";
 import { RetreatWelcomeForm } from "../components/RetreatWelcomeForm.jsx";
 import "../styles/retreatStyle.css";
 import "../styles/retreatConfirmationStyle.css";
+import { getRetreatPath } from "../data/retreatPaths.js";
 
 export const RetreatConfirmation = () => {
 
@@ -462,7 +463,7 @@ export const RetreatConfirmation = () => {
                         onClose={() => setShowWelcome(false)}
                     />
                 ) : (
-                    <Link to="/retiro" className="confirmation-button">
+                    <Link to={getRetreatPath(i18n.language)} className="confirmation-button">
                         {t(
                             "retreat_confirmation_back",
                             "Volver al retiro"

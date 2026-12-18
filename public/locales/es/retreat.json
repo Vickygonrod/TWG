@@ -108,7 +108,7 @@
   "retreat_room_details": "Tu espacio para descansar y revitalizarte.",
   "retreat_shared_bathroom": "Baño compartido",
   "retreat_view_prices": "Ver precios y reservar",
-  "retreat_brand_name": "Creative Revitalisation Retreat",
+  "retreat_brand_name": "Retiro de Revitalización Creativa",
   "retreat_seo_h1": "Retiro creativo para mujeres en Gran Canaria",
   "retreat_meta_title": "Retiro creativo para mujeres en Gran Canaria 2027",
   "retreat_meta_description": "Despierta tu creatividad y revitaliza tu vida. Cinco días de yoga, surf, journaling y talleres creativos en un retiro exclusivo para mujeres en Gran Canaria.",
@@ -168,5 +168,7 @@
   "retreat_arrival_6": "Con pocas ganas de experimentar",
   "retreat_return_6": "Con herramientas para seguir cultivando tu bienestar",
   "retreat_founder_alt": "Victoria González, fundadora de The Women’s Ground",
-  "retreat_room_price_from": "Reserva desde {{price}} por persona"
+  "retreat_room_price_from": "Reserva desde {{price}} por persona",
+  "retreat_welcome_closed_title": "¡Nos vemos pronto!",
+"retreat_welcome_closed_description": "Puedes volver a acceder a tu perfil desde tu enlace individual."
 }

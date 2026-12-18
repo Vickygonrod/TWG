@@ -861,3 +861,74 @@ class Contact(db.Model):
             "is_read": self.is_read # <--- AÑADE ESTA LÍNEA
         }
 
+
+class BlogPost(db.Model):
+    __tablename__ = "blog_posts"
+
+    id = db.Column(db.Integer, primary_key=True)
+
+    # Contenido en español
+    title_es = db.Column(db.String(255), nullable=True)
+    slug_es = db.Column(db.String(255), unique=True, nullable=True)
+    excerpt_es = db.Column(db.Text, nullable=True)
+    content_es = db.Column(db.Text, nullable=True)
+
+    # SEO en español
+    meta_title_es = db.Column(db.String(255), nullable=True)
+    meta_description_es = db.Column(db.String(320), nullable=True)
+
+    # Contenido en inglés
+    title_en = db.Column(db.String(255), nullable=True)
+    slug_en = db.Column(db.String(255), unique=True, nullable=True)
+    excerpt_en = db.Column(db.Text, nullable=True)
+    content_en = db.Column(db.Text, nullable=True)
+
+    # SEO en inglés
+    meta_title_en = db.Column(db.String(255), nullable=True)
+    meta_description_en = db.Column(db.String(320), nullable=True)
+
+    # Información compartida
+    author = db.Column(
+        db.String(120),
+        nullable=False,
+        default="Victoria González"
+    )
+
+    category = db.Column(db.String(100), nullable=True)
+
+    image_url = db.Column(db.String(500), nullable=True)
+    image_alt_es = db.Column(db.String(255), nullable=True)
+    image_alt_en = db.Column(db.String(255), nullable=True)
+
+    # Publicación independiente por idioma
+    published_es = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False
+    )
+
+    published_en = db.Column(
+        db.Boolean,
+        nullable=False,
+        default=False
+    )
+
+    published_at_es = db.Column(db.DateTime, nullable=True)
+    published_at_en = db.Column(db.DateTime, nullable=True)
+
+    # Fechas
+    created_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        nullable=False
+    )
+
+    updated_at = db.Column(
+        db.DateTime,
+        default=datetime.utcnow,
+        onupdate=datetime.utcnow,
+        nullable=False
+    )
+
+    def __repr__(self):
+        return f"<BlogPost {self.title_es or self.title_en or self.id}>"

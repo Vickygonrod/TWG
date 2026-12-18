@@ -11,24 +11,38 @@ export const SEO = ({
     canonical,
     noIndex = false,
     type = "website",
-    structuredData = null
+    structuredData = null,
+    alternates = null,
+    pageLanguage = null
 }) => {
     const { i18n } = useTranslation();
 
     const language = (
-        i18n.resolvedLanguage ||
-        i18n.language ||
-        "es"
-    ).toLowerCase().startsWith("en") ? "en" : "es";
+    pageLanguage ||
+    i18n.resolvedLanguage ||
+    i18n.language ||
+    "es"
+).toLowerCase().startsWith("en") ? "en" : "es";
 
     useEffect(() => {
-        const previousTitle = document.title;
+        const titleElement = document.querySelector("title");
+
+        const previousTitle =
+            titleElement?.getAttribute("data-twg-default-title")
+            || document.title;
+
+        titleElement?.removeAttribute("data-twg-default-title");
         const previousLang = document.documentElement.lang;
         const cleanups = [];
 
         const setTag = (tagName, selector, attributes) => {
             let element = document.head.querySelector(selector);
             const existed = Boolean(element);
+            const serverGenerated =
+            element?.hasAttribute("data-twg-server-seo");
+
+        const defaultContent =
+            element?.getAttribute("data-twg-default-content");
 
             if (!element) {
                 element = document.createElement(tagName);
@@ -44,7 +58,25 @@ export const SEO = ({
 
             cleanups.push(() => {
                 if (!existed) {
+
                     element.remove();
+
+                } else if (serverGenerated) {
+
+                    if (defaultContent != null) {
+
+                        element.setAttribute("content", defaultContent);
+
+                        element.removeAttribute("data-twg-server-seo");
+
+                        element.removeAttribute("data-twg-default-content");
+
+                    } else {
+
+                        element.remove();
+
+                    }
+
                 } else {
                     Object.entries(previousAttributes).forEach(
                         ([key, value]) => {
@@ -106,6 +138,29 @@ export const SEO = ({
                 }
             );
         }
+        // Hreflang
+
+        if (alternates && !noIndex) {
+
+            Object.entries(alternates).forEach(
+                ([lng, alternatePath]) => {
+
+                    if (!alternatePath) return;
+
+                    setTag(
+                        "link",
+                        `link[rel="alternate"][hreflang="${lng}"]`,
+                        {
+                            rel: "alternate",
+                            hreflang: lng,
+                            href: absoluteUrl(alternatePath)
+                        }
+                    );
+
+                }
+            );
+
+        }
 
         // Open Graph
         setMeta("property", "og:title", title);
@@ -133,15 +188,30 @@ export const SEO = ({
         setMeta("name", "twitter:image", imageUrl);
 
         // Structured data
-        let schemaScript = null;
+
+        let schemaScript = document.getElementById("twg-page-schema");
 
         if (structuredData && !noIndex) {
-            schemaScript = document.createElement("script");
-            schemaScript.type = "application/ld+json";
-            schemaScript.id = "twg-page-schema";
+
+            if (!schemaScript) {
+
+                schemaScript = document.createElement("script");
+
+                schemaScript.type = "application/ld+json";
+
+                schemaScript.id = "twg-page-schema";
+
+                document.head.appendChild(schemaScript);
+
+            }
+
             schemaScript.textContent = JSON.stringify(structuredData);
 
-            document.head.appendChild(schemaScript);
+        } else if (schemaScript) {
+
+            schemaScript.remove();
+            schemaScript = null;
+
         }
 
         // Cleanup when leaving the page
@@ -164,7 +234,8 @@ export const SEO = ({
         noIndex,
         type,
         structuredData,
-        language
+        language,
+        alternates
     ]);
 
     return null;

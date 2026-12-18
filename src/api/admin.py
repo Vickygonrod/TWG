@@ -2,16 +2,21 @@
 import os
 from flask_admin import Admin, AdminIndexView, expose
 from sqlalchemy.orm import configure_mappers
-from .models import db, User, Order, Subscriber, Admins, Contact, EventParticipant, Event, InformationRequest, Reservation, RetreatDetails, Photo, RetreatRoom, RetreatPaymentOption, ReservationPayment
+from .models import db, User, Order, Subscriber, Admins, Contact, EventParticipant, Event, InformationRequest, Reservation, RetreatDetails, Photo, RetreatRoom, RetreatPaymentOption, ReservationPayment, BlogPost
 from flask_admin.contrib.sqla import ModelView
 from flask_wtf import FlaskForm
 from wtforms import FloatField, StringField, SelectField, IntegerField, DecimalField, BooleanField, TextAreaField
 from wtforms_sqlalchemy.fields import QuerySelectField
 from flask_login import current_user
-from flask import abort, redirect, url_for
+from flask import abort, redirect, url_for, send_from_directory
 from api.config import Config
 from decimal import Decimal
 from wtforms.validators import InputRequired, NumberRange
+import re
+import unicodedata
+from datetime import datetime
+from pathlib import Path
+
 
 
 
@@ -595,6 +600,244 @@ class PhotoView(SecureModelView):
     def on_model_change(self, form, model, is_created):
         model.event = form.event.data
 
+def generate_blog_slug(title):
+
+    title = unicodedata.normalize("NFKD", title)
+    title = title.encode("ascii", "ignore").decode("ascii")
+    title = title.lower().strip()
+
+    slug = re.sub(r"[^a-z0-9]+", "-", title)
+
+    return slug.strip("-")[:255].rstrip("-")
+
+class BlogPostView(SecureModelView):
+
+
+    extra_css = [
+        '/admin/blog_posts/editor-assets/css/font-awesome.min.css',
+        '/admin/blog_posts/editor-assets/easymde.min.css'
+    ]
+
+    extra_js = [
+        '/admin/blog_posts/editor-assets/purify.min.js',
+        '/admin/blog_posts/editor-assets/easymde.min.js',
+        '/admin/blog_posts/editor-assets/blog-editor.js'
+    ]
+
+    @expose('/editor-assets/<path:filename>')
+    def editor_assets(self, filename):
+
+        editor_directory = (
+            Path(__file__).resolve().parent / 'blog_editor'
+        )
+
+        return send_from_directory(
+            str(editor_directory),
+            filename
+        )
+
+    can_create = True
+    can_edit = True
+    can_delete = False
+    can_view_details = True
+
+    column_list = [
+        'title_es',
+        'title_en',
+        'category',
+        'published_es',
+        'published_en',
+        'created_at',
+        'updated_at'
+    ]
+
+    column_searchable_list = [
+        'title_es',
+        'title_en',
+        'slug_es',
+        'slug_en'
+    ]
+
+    column_filters = [
+        'category',
+        'published_es',
+        'published_en',
+        'created_at'
+    ]
+
+    column_default_sort = ('created_at', True)
+
+    form_columns = [
+
+        # Información general
+        'author',
+        'category',
+        'image_url',
+
+        # Español
+        'title_es',
+        'excerpt_es',
+        'content_es',
+        'image_alt_es',
+        'meta_title_es',
+        'meta_description_es',
+        'published_es',
+
+        # Inglés
+        'title_en',
+        'excerpt_en',
+        'content_en',
+        'image_alt_en',
+        'meta_title_en',
+        'meta_description_en',
+        'published_en'
+    ]
+
+    column_labels = {
+        'author': 'Autora',
+        'category': 'Categoría',
+        'image_url': 'Imagen principal',
+
+        'title_es': '🇪🇸 Título en español',
+        'slug_es': 'Slug español',
+        'excerpt_es': 'Resumen en español',
+        'content_es': 'Artículo en español',
+        'image_alt_es': 'Descripción de imagen en español',
+        'meta_title_es': 'Título SEO en español',
+        'meta_description_es': 'Meta descripción en español',
+        'published_es': 'Publicado en español',
+        'published_at_es': 'Fecha de publicación ES',
+
+        'title_en': '🇬🇧 Título en inglés',
+        'slug_en': 'Slug inglés',
+        'excerpt_en': 'Resumen en inglés',
+        'content_en': 'Artículo en inglés',
+        'image_alt_en': 'Descripción de imagen en inglés',
+        'meta_title_en': 'Título SEO en inglés',
+        'meta_description_en': 'Meta descripción en inglés',
+        'published_en': 'Publicado en inglés',
+        'published_at_en': 'Fecha de publicación EN',
+
+        'created_at': 'Fecha de creación',
+        'updated_at': 'Última actualización'
+    }
+
+    form_choices = {
+        'category': [
+            ('creativity', 'Creatividad'),
+            ('creative_wellbeing', 'Bienestar creativo'),
+            ('creative_habits', 'Hábitos creativos'),
+            ('journaling', 'Journaling'),
+            ('play_movement', 'Juego y movimiento'),
+            ('art_expression', 'Arte y expresión'),
+            ('retreats', 'Retiros y experiencias')
+        ]
+    }
+
+    form_widget_args = {
+        'excerpt_es': {'rows': 4},
+        'excerpt_en': {'rows': 4},
+        'content_es': {'rows': 25},
+        'content_en': {'rows': 25},
+        'meta_description_es': {'rows': 3},
+        'meta_description_en': {'rows': 3}
+    }
+
+    column_descriptions = {
+
+        'image_url': 'URL de la imagen principal en Cloudinary.',
+
+        'excerpt_es': 'Resumen que aparecerá en la tarjeta del artículo.',
+        'excerpt_en': 'Resumen que aparecerá en la tarjeta del artículo.',
+
+        'meta_title_es': 'Idealmente entre 50 y 60 caracteres.',
+        'meta_title_en': 'Idealmente entre 50 y 60 caracteres.',
+
+        'meta_description_es': 'Idealmente entre 140 y 160 caracteres.',
+        'meta_description_en': 'Idealmente entre 140 y 160 caracteres.',
+
+        'image_alt_es': 'Describe brevemente lo que aparece en la imagen.',
+        'image_alt_en': 'Describe brevemente lo que aparece en la imagen.',
+
+        'published_es': 'Marca esta opción cuando quieras publicar la versión en español.',
+        'published_en': 'Marca esta opción cuando quieras publicar la versión en inglés.'
+    }
+
+    def on_model_change(self, form, model, is_created):
+
+        for language in ['es', 'en']:
+
+            title = getattr(model, f'title_{language}') or ''
+            content = getattr(model, f'content_{language}') or ''
+            published = getattr(model, f'published_{language}')
+            published_at = getattr(model, f'published_at_{language}')
+            slug = getattr(model, f'slug_{language}')
+
+            title = title.strip()
+
+            setattr(model, f'title_{language}', title or None)
+
+            # Validar contenido antes de publicar
+            if published and (not title or not content.strip()):
+                raise ValueError(
+                    f"Completa el título y el contenido en {language.upper()} antes de publicar."
+                )
+
+            # Generar slug mientras el artículo sea nuevo
+            # o no se haya publicado anteriormente
+            if not published_at or not slug:
+
+                new_slug = None
+
+                if title:
+
+                    new_slug = generate_blog_slug(title)
+
+                    if not new_slug:
+                        raise ValueError(
+                            f"No se pudo generar el slug en {language.upper()}."
+                        )
+
+                    slug_column = getattr(
+                        BlogPost,
+                        f'slug_{language}'
+                    )
+
+                    with db.session.no_autoflush:
+
+                        query = BlogPost.query.filter(
+                            slug_column == new_slug
+                        )
+
+                        if model.id is not None:
+
+                            query = query.filter(
+                                BlogPost.id != model.id
+                            )
+
+                        existing_post = query.first()
+
+                    if existing_post:
+                        raise ValueError(
+                            f"El slug '{new_slug}' ya existe en {language.upper()}."
+                        )
+
+                setattr(
+                    model,
+                    f'slug_{language}',
+                    new_slug
+                )
+
+            # Guardar fecha de primera publicación
+            if published and not published_at:
+
+                setattr(
+                    model,
+                    f'published_at_{language}',
+                    datetime.utcnow()
+                )
+
+        model.updated_at = datetime.utcnow()
 
 def setup_admin(app):
 
@@ -695,6 +938,15 @@ def setup_admin(app):
         Order, db.session,
         name='Pedidos',
         category='Ventas'
+    ))
+    # BLOG
+
+    admin.add_view(BlogPostView(
+        BlogPost,
+        db.session,
+        name='Artículos',
+        category='Blog',
+        endpoint='blog_posts'
     ))
 
     

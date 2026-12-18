@@ -168,5 +168,7 @@
   "retreat_arrival_6": "With little energy to experiment",
   "retreat_return_6": "With tools to keep nurturing your wellbeing",
   "retreat_founder_alt": "Victoria González, founder of The Women’s Ground",
-  "retreat_room_price_from": "Book from {{price}} per person"
+  "retreat_room_price_from": "Book from {{price}} per person",
+  "retreat_welcome_closed_title": "See you soon!",
+  "retreat_welcome_closed_description": "You can access your profile again using your personal link."
 }

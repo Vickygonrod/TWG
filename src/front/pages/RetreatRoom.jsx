@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
-import { useTranslation } from "react-i18next";
 import { RetreatIncluded } from "../components/RetreatIncluded.jsx";
 import { RetreatFAQ } from "../components/RetreatFAQ.jsx";
 import { TestimonialsCarousel } from "../components/TestimonialsCarousel.jsx";
 import { TrustpilotWidget } from "../components/TrustpilotWidget.jsx";
+import { useTranslation } from "react-i18next";
+import { getRetreatPath } from "../data/retreatPaths.js";
 
 import { RetreatHouse } from "../components/RetreatHouse.jsx";
 import { localizeRoom, formatRetreatDates } from "../data/retreatRooms.js";
@@ -87,7 +88,7 @@ export const RetreatRoom = () => {
 
     const formatPrice = (cents, currency) => new Intl.NumberFormat(i18n.language || "es-ES", { style: "currency", currency }).format(cents / 100);
 
-    if (loading || error) return <main className="retreat-page retreat-room-page"><section><p role="status">{loading ? t("retreat_loading", "Cargando retiro…") : error}</p><Link to="/retiro">{t("retreat_back", "Volver al retiro")}</Link></section></main>;
+    if (loading || error) return <main className="retreat-page retreat-room-page"><section><p role="status">{loading ? t("retreat_loading", "Cargando retiro…") : error}</p><Link to={getRetreatPath(i18n.language)}>{t("retreat_back", "Volver al retiro")}</Link></section></main>;
 
     if (!room) {
         return (

@@ -1,11 +1,17 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "react-i18next";
+
 import { RetreatWelcomeForm } from "../components/RetreatWelcomeForm";
 import { RetreatContact } from "../components/RetreatContact.jsx";
+import { getRetreatPath } from "../data/retreatPaths.js";
+
 import "../styles/retreatStyle.css";
 import "../styles/retreatWelcomeForm.css";
 
 export const RetreatWelcome = () => {
+
+    const { t, i18n } = useTranslation("retreat");
 
     const [token] = useState(() => {
 
@@ -36,15 +42,16 @@ export const RetreatWelcome = () => {
 
                     <div className="text-center">
 
-                        <h2>¡Nos vemos pronto!</h2>
+                        <h2>
+                            {t("retreat_welcome_closed_title")}
+                        </h2>
 
                         <p>
-                            Puedes volver a acceder a tu perfil
-                            desde tu enlace individual.
+                            {t("retreat_welcome_closed_description")}
                         </p>
 
-                        <Link to="/retiro">
-                            Volver al retiro
+                        <Link to={getRetreatPath(i18n.language)}>
+                            {t("retreat_back")}
                         </Link>
 
                     </div>
