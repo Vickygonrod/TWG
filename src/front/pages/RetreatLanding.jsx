@@ -280,7 +280,14 @@ export const RetreatLanding = () => {
         };
     }, [isGalleryOpen]);
 
-    
+    const RETREAT_PATHS = {
+        es: "/retiro-creativo-para-mujeres",
+        en: "/en/creative-retreat-for-women"
+    };
+
+    const retreatCanonical = isEnglish
+        ? RETREAT_PATHS.en
+        : RETREAT_PATHS.es;
 
 if (loading || error || !retreat) {
     return (
@@ -288,17 +295,10 @@ if (loading || error || !retreat) {
             <SEO
                 title={t("retreat_meta_title")}
                 description={t("retreat_meta_description")}
-                canonical="/retiro"
+                canonical={retreatCanonical}
                 image={heroImage}
-                alternates={{
-                    es: "/retiro-creativo-para-mujeres",
-                    en: "/en/creative-retreat-for-women"
-                }}
-                pageLanguage={
-                    retreatCanonical === RETREAT_PATHS.en
-                        ? "en"
-                        : "es"
-                }
+                alternates={RETREAT_PATHS}
+                pageLanguage={isEnglish ? "en" : "es"}
             />
 
             <main className="retreat-page retreat-landing-page">
@@ -320,23 +320,18 @@ if (loading || error || !retreat) {
     );
 }
 
+
+
     return (
         <>
 
             <SEO
                 title={t("retreat_meta_title")}
                 description={t("retreat_meta_description")}
-                canonical="/retiro"
+                canonical={retreatCanonical}
                 image={images.hero}
-                alternates={{
-                    es: "/retiro-creativo-para-mujeres",
-                    en: "/en/creative-retreat-for-women"
-                }}
-                pageLanguage={
-                    retreatCanonical === RETREAT_PATHS.en
-                        ? "en"
-                        : "es"
-                }
+                alternates={RETREAT_PATHS}
+                pageLanguage={isEnglish ? "en" : "es"}
             />
             <main className="retreat-page retreat-landing-page">
 
