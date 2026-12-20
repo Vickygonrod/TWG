@@ -1,7 +1,7 @@
 import os
 import threading
 from flask import Flask, request, jsonify, url_for, Blueprint, send_from_directory, current_app
-from api.models import db, User, Subscriber, Admins, Contact, Order, EventParticipant, Event, InformationRequest, Reservation, RetreatDetails, Photo, RetreatRoom, RetreatPaymentOption, ReservationPayment, BlogPost 
+from api.models import db, User, Subscriber, Admins, Contact, Order, EventParticipant, Event, InformationRequest, Reservation, RetreatDetails, Photo, RetreatRoom, RetreatPaymentOption, ReservationPayment, BlogPost, FreeResource, FreeResourceDownload
 from datetime import datetime, timedelta
 from api.utils import generate_sitemap, APIException
 from flask_cors import CORS
@@ -3566,3 +3566,8 @@ def get_blog_post(language, slug):
             include_content=True
         )
     ), 200
+
+
+from api.free_resources import register_free_resource_routes
+
+register_free_resource_routes(api)

@@ -5,6 +5,7 @@ import logo from "../images/logo.png";
 import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import { getRetreatPath } from "../data/retreatPaths.js";
+import { getFreeResourcesPath } from "../data/freeResourcePaths.js";
 
 export const Navbar = () => {
 
@@ -117,6 +118,15 @@ export const Navbar = () => {
                                 Blog
                             </span>
 
+                        </Link>
+
+                        <Link
+                            to={getFreeResourcesPath(i18n.resolvedLanguage || i18n.language)}
+                            className="nav-link"
+                        >
+                            <span className="text">
+                                {t("navbar_free_resources")}
+                            </span>
                         </Link>
 
                         <Link to="/contact" className="nav-link">

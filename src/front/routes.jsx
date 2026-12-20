@@ -168,6 +168,17 @@ const UploadPhotoForm = lazy(
     () => import("./pages/UploadPhotoForm.jsx")
 );
 
+// Recursos gratuitos
+const FreeResources = lazyPage(
+    () => import("./pages/FreeResources.jsx"),
+    "FreeResources"
+);
+
+const FreeResourceDetail = lazyPage(
+    () => import("./pages/FreeResourceDetail.jsx"),
+    "FreeResourceDetail"
+);
+
 const LocalizedRetreatLanding = ({ language }) => {
 
     const { i18n } = useTranslation();
@@ -326,6 +337,27 @@ export const router = createBrowserRouter(
                 element={<BookingConditions />}
             />
 
+            <Route
+                path="/recursos-gratuitos"
+                element={<FreeResources language="es" />}
+            />
+
+            <Route
+                path="/recursos-gratuitos/:slug"
+                element={<FreeResourceDetail language="es" />}
+            />
+
+            <Route
+                path="/en/free-resources"
+                element={<FreeResources language="en" />}
+            />
+
+            <Route
+                path="/en/free-resources/:slug"
+                element={<FreeResourceDetail language="en" />}
+            />
+
         </Route>
     )
 );
+

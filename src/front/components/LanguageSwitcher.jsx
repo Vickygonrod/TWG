@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import {
+    getFreeResourcesPath,
+    getFreeResourcePath,
+    resourceApi
+} from "../data/freeResourcePaths.js";
+import {
     RETREAT_PATHS,
     getRetreatPath
 } from "../data/retreatPaths.js";
@@ -58,6 +63,102 @@ const LanguageSwitcher = () => {
 
         }
 
+    // RECURSOS GRATUITOS
+
+    const resourceMatch = normalizedPath.match(
+        /^\/(recursos-gratuitos|en\/free-resources)(?:\/([^/]+))?$/
+    );
+
+    if (resourceMatch) {
+
+        const currentLanguage =
+            resourceMatch[1] === "en/free-resources"
+                ? "en"
+                : "es";
+
+        const slug = resourceMatch[2];
+
+        if (currentLanguage === lng) {
+            return;
+        }
+
+        const targetResourcesPath = getFreeResourcesPath(lng);
+
+        // Si estamos en el listado de recursos
+        if (!slug) {
+            navigate(targetResourcesPath);
+            return;
+        }
+
+        // Si estamos dentro de un recurso individual
+        const controller = new AbortController();
+        requestRef.current = controller;
+
+        try {
+
+            const response = await fetch(
+                `${resourceApi}/${encodeURIComponent(slug)}?language=${currentLanguage}`,
+                {
+                    signal: controller.signal
+                }
+            );
+
+            if (controller.signal.aborted) {
+                return;
+            }
+
+            if (response.status === 404) {
+                navigate(targetResourcesPath);
+                return;
+            }
+
+            if (!response.ok) {
+                throw new Error("Unable to load resource");
+            }
+
+            const resource = await response.json();
+
+            if (controller.signal.aborted) {
+                return;
+            }
+
+            const translatedSlug = lng === "en"
+                ? resource.slug_en
+                : resource.slug_es;
+
+            if (translatedSlug) {
+
+                navigate(
+                    getFreeResourcePath(lng, resource)
+                );
+
+            } else {
+
+                navigate(targetResourcesPath);
+
+            }
+
+        } catch (error) {
+
+            if (
+                error.name !== "AbortError" &&
+                !controller.signal.aborted
+            ) {
+
+                console.error(
+                    "Error changing resource language:",
+                    error
+                );
+
+                setError(true);
+
+            }
+
+        }
+
+        return;
+    }
+        
         const blogMatch = pathname.match(
             /^\/(en\/)?blog(?:\/([^/]+))?\/?$/
         );

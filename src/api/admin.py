@@ -1,11 +1,10 @@
-
 import os
 from flask_admin import Admin, AdminIndexView, expose
 from sqlalchemy.orm import configure_mappers
-from .models import db, User, Order, Subscriber, Admins, Contact, EventParticipant, Event, InformationRequest, Reservation, RetreatDetails, Photo, RetreatRoom, RetreatPaymentOption, ReservationPayment, BlogPost
+from .models import db, User, Order, Subscriber, Admins, Contact, EventParticipant, Event, InformationRequest, Reservation, RetreatDetails, Photo, RetreatRoom, RetreatPaymentOption, ReservationPayment, BlogPost, FreeResource, FreeResourceDownload
 from flask_admin.contrib.sqla import ModelView
-from flask_wtf import FlaskForm
-from wtforms import FloatField, StringField, SelectField, IntegerField, DecimalField, BooleanField, TextAreaField
+from flask_wtf import FlaskForm 
+from wtforms import FloatField, StringField, SelectField, IntegerField, DecimalField, BooleanField, TextAreaField, FileField
 from wtforms_sqlalchemy.fields import QuerySelectField
 from flask_login import current_user
 from flask import abort, redirect, url_for, send_from_directory
@@ -13,6 +12,7 @@ from api.config import Config
 from decimal import Decimal
 from wtforms.validators import InputRequired, NumberRange
 import re
+from api.services.free_resource_storage import upload_resource_pdf
 import unicodedata
 from datetime import datetime
 from pathlib import Path
@@ -839,6 +839,59 @@ class BlogPostView(SecureModelView):
 
         model.updated_at = datetime.utcnow()
 
+# Añadir después de SecureModelView.
+class FreeResourceView(SecureModelView):
+    can_delete = False  # Despublicar conserva las métricas.
+    column_list = ["title", "title_en", "category", "is_published", "priority_order"]
+    column_searchable_list = ["title", "title_en", "slug", "slug_en"]
+    column_filters = ["category", "is_published"]
+    column_default_sort = ("priority_order", False)
+    form_columns = [
+        "title", "slug", "description", "image_url", "pdf_es",
+        "title_en", "slug_en", "description_en", "image_url_en", "pdf_en",
+        "category", "seo_title", "seo_description",
+        "seo_title_en", "seo_description_en", "is_published", "priority_order",
+    ]
+    form_extra_fields = {
+        "pdf_es": FileField("PDF en español"),
+        "pdf_en": FileField("PDF en inglés"),
+    }
+    column_labels = {
+        "title": "Título ES", "slug": "Slug ES", "description": "Descripción ES",
+        "image_url": "Portada ES (URL)", "title_en": "Título EN",
+        "slug_en": "Slug EN", "description_en": "Descripción EN",
+        "image_url_en": "Portada EN (URL)", "category": "Categoría",
+        "is_published": "Publicado", "priority_order": "Orden",
+    }
+    form_choices = {"category": [
+        ("guide", "Guía"), ("workbook", "Cuaderno"),
+        ("exercise", "Ejercicio"), ("template", "Plantilla"),
+        ("challenge", "Reto"), ("ebook", "Ebook"), ("other", "Otro"),
+    ]}
+
+    def on_model_change(self, form, model, is_created):
+        for field in ("slug", "slug_en"):
+            value = (getattr(model, field) or "").strip().lower()
+            if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", value):
+                raise ValueError("Los slugs solo pueden contener letras sin tilde, números y guiones.")
+            setattr(model, field, value)
+        for field, attr in (("pdf_es", "file_path"), ("pdf_en", "file_path_en")):
+            upload = getattr(form, field).data
+            if upload and getattr(upload, "filename", ""):
+                setattr(model, attr, upload_resource_pdf(upload))
+        if model.is_published and not (model.file_path and model.file_path_en):
+            raise ValueError("Sube ambos PDFs antes de publicar.")
+        model.file_format = "PDF"
+
+class FreeResourceDownloadView(SecureModelView):
+    can_create = False
+    can_edit = False
+    can_delete = False
+    column_list = ["resource", "email", "language", "newsletter_consent", "mailerlite_synced", "created_at"]
+    column_filters = ["language", "newsletter_consent", "mailerlite_synced"]
+    column_searchable_list = ["email"]
+    column_default_sort = ("created_at", True)
+
 def setup_admin(app):
 
     configure_mappers()
@@ -950,4 +1003,5 @@ def setup_admin(app):
     ))
 
     
-    
+    admin.add_view(FreeResourceView(FreeResource, db.session, name="Recursos gratuitos"))
+    admin.add_view(FreeResourceDownloadView(FreeResourceDownload, db.session, name="Solicitudes de recursos"))

@@ -125,6 +125,64 @@ class Subscriber(db.Model):
             "created_at": self.created_at.isoformat() if self.created_at else None
         }
 
+class FreeResource(db.Model):
+    __tablename__ = "free_resources"
+
+    id = db.Column(db.Integer, primary_key=True)
+    title = db.Column(db.String(255), nullable=False)
+    slug = db.Column(db.String(255), unique=True, nullable=False)
+    description = db.Column(db.Text, nullable=False)
+    image_url = db.Column(db.String(1000), nullable=True)
+    title_en = db.Column(db.String(255), nullable=False)
+    slug_en = db.Column(db.String(255), unique=True, nullable=False)
+    description_en = db.Column(db.Text, nullable=False)
+    image_url_en = db.Column(db.String(1000), nullable=True)
+    category = db.Column(db.String(50), nullable=False, default="guide")
+    file_format = db.Column(db.String(20), nullable=False, default="PDF")
+    # IDs de PDFs autenticados en Cloudinary (no URLs públicas).
+    file_path = db.Column(db.String(1000), nullable=True)
+    file_path_en = db.Column(db.String(1000), nullable=True)
+    seo_title = db.Column(db.String(255), nullable=True)
+    seo_description = db.Column(db.Text, nullable=True)
+    seo_title_en = db.Column(db.String(255), nullable=True)
+    seo_description_en = db.Column(db.Text, nullable=True)
+    is_published = db.Column(db.Boolean, nullable=False, default=False)
+    priority_order = db.Column(db.Integer, nullable=False, default=999)
+    created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
+
+    def __repr__(self):
+        return f"<FreeResource {self.title}>"
+
+    def serialize(self, language="es"):
+        en = language == "en"
+        return {
+            "id": self.id,
+            "title": self.title_en if en else self.title,
+            "slug": self.slug_en if en else self.slug,
+            "slug_es": self.slug,
+            "slug_en": self.slug_en,
+            "description": self.description_en if en else self.description,
+            "image_url": (self.image_url_en or self.image_url) if en else self.image_url,
+            "category": self.category,
+            "file_format": self.file_format,
+            "seo_title": self.seo_title_en if en else self.seo_title,
+            "seo_description": self.seo_description_en if en else self.seo_description,
+        }
+
+
+class FreeResourceDownload(db.Model):
+    __tablename__ = "free_resource_downloads"
+    id = db.Column(db.Integer, primary_key=True)
+    resource_id = db.Column(db.Integer, db.ForeignKey("free_resources.id", ondelete="RESTRICT"), nullable=False)
+    email = db.Column(db.String(120), nullable=False, index=True)
+    language = db.Column(db.String(2), nullable=False)
+    newsletter_consent = db.Column(db.Boolean, nullable=False, default=False)
+    mailerlite_synced = db.Column(db.Boolean, nullable=False, default=False)
+    created_at = db.Column(db.DateTime, default=db.func.current_timestamp(), nullable=False)
+    resource = db.relationship("FreeResource")
+
+
+
 class RetreatDetails(db.Model):
     id = db.Column(db.Integer, primary_key=True)
 
