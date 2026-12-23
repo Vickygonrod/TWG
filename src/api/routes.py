@@ -1022,16 +1022,29 @@ def process_checkout_session(app_instance, session):
                 # Envío del email transaccional al CLIENTE
                 send_ebook_download_email(customer_email, download_link, lang)
 
-                # LÓGICA DE MAILERLITE PARA EBOOKS (Restaurada)
-                # Mover de grupo default al específico
-                remove_subscriber_from_group(customer_email, Config.MAILERLITE_DEFAULT_GROUP_ID)
-                group_id = Config.MAILERLITE_GROUP_ES if lang == "es" else Config.MAILERLITE_GROUP_EN
-                add_subscriber_to_mailerlite(
-                    customer_email, 
-                    customer_name.split(' ')[0] if customer_name else '', 
-                    ' '.join(customer_name.split(' ')[1:]) if customer_name else '', 
-                    group_id
+                # MAILERLITE - COMPRADORAS DE EBOOKS
+                group_id = (
+                    os.getenv("MAILERLITE_EBOOK_GROUP_ES", "").strip()
+                    if lang == "es"
+                    else os.getenv("MAILERLITE_EBOOK_GROUP_EN", "").strip()
                 )
+
+                if group_id:
+
+                    mailerlite_added = add_subscriber_to_mailerlite(
+                        email=customer_email,
+                        first_name=customer_name.split(' ')[0] if customer_name else '',
+                        last_name=' '.join(customer_name.split(' ')[1:]) if customer_name else '',
+                        group_id=group_id
+                    )
+
+                    if mailerlite_added:
+                        print(f"✅ Compradora de ebook añadida al grupo {lang.upper()}")
+                    else:
+                        print(f"❌ Error sincronizando compradora de ebook con MailerLite")
+
+                else:
+                    print(f"❌ Grupo de MailerLite para ebook {lang.upper()} no configurado")
 
 
             # --- Guardar Orden (Común a ambos) ---

@@ -230,7 +230,20 @@ export const router = createBrowserRouter(
             />
 
             <Route path="/demo" element={<Demo />} />
-            <Route path="/eBook" element={<Landing />} />
+            <Route
+                path="/juega-a-crear"
+                element={<Landing language="es" />}
+            />
+
+            <Route
+                path="/en/play-and-create"
+                element={<Landing language="en" />}
+            />
+
+            <Route
+                path="/ebook"
+                element={<Navigate to="/juega-a-crear" replace />}
+            />
             <Route path="/success" element={<Success />} />
             <Route path="/cancel" element={<Cancel />} />
             <Route path="/contact" element={<ContactForm />} />

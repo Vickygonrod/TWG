@@ -7,6 +7,10 @@ import {
     resourceApi
 } from "../data/freeResourcePaths.js";
 import {
+    EBOOK_PATHS,
+    getEbookPath
+} from "../data/ebookPaths.js";
+import {
     RETREAT_PATHS,
     getRetreatPath
 } from "../data/retreatPaths.js";
@@ -47,6 +51,21 @@ const LanguageSwitcher = () => {
         // RETIRO CREATIVO
 
         const normalizedPath = pathname.replace(/\/+$/, "");
+        // EBOOK
+
+        const isEbookLanding =
+            normalizedPath === EBOOK_PATHS.es ||
+            normalizedPath === EBOOK_PATHS.en ||
+            normalizedPath.toLowerCase() === "/ebook";
+
+        if (isEbookLanding) {
+
+            navigate(
+                `${getEbookPath(lng)}${location.search}${location.hash}`
+            );
+
+            return;
+        }
 
         const isRetreatLanding =
             normalizedPath === RETREAT_PATHS.es ||

@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import "../styles/landingStyle.css";
 import ebookimgEs from "../images/booksNBG-es.png";
 import ebookimgEn from "../images/booksNBG-en.png";
@@ -9,10 +9,19 @@ import { useTranslation } from "react-i18next";
 import NewsletterSignUpPopup from '../components/NewsletterSignUpPopup.jsx';
 import { Link } from "react-router-dom";
 
-export const Landing = () => {
+export const Landing = ({ language = "es" }) => {
     const BACKEND_BASE_URL = import.meta.env.VITE_BACKEND_URL;
     const { t, i18n } = useTranslation();
-    const currentEbookImage = i18n.language === 'en' ? ebookimgEn : ebookimgEs;
+    useEffect(() => {
+
+        if (i18n.resolvedLanguage !== language) {
+            i18n.changeLanguage(language);
+        }
+
+    }, [language, i18n]);
+    const currentEbookImage = language === "en"
+    ? ebookimgEn
+    : ebookimgEs;
     const [showNewsletterPopup, setShowNewsletterPopup] = useState(false);
 
     const STRIPE_PRICE_ID_ES = 'price_1UfPhLCdOcKHFOeVQUt8UprM';
@@ -77,12 +86,15 @@ export const Landing = () => {
         }
 
         try {
-            const priceIdToSend = i18n.language === 'en' ? STRIPE_PRICE_ID_EN : STRIPE_PRICE_ID_ES;
+            const priceIdToSend = language === "en"
+    ? STRIPE_PRICE_ID_EN
+    : STRIPE_PRICE_ID_ES;
 
             const response = await axios.post(`${BACKEND_BASE_URL}/api/create-checkout-session`, {
                 price_id: priceIdToSend,
                 customer_email: formData.email,
-                customer_name: `${formData.firstName} ${formData.lastName}`
+                customer_name: `${formData.firstName} ${formData.lastName}`,
+                language: language
             });
 
             const { checkout_url } = response.data;

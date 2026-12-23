@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import { getRetreatPath } from "../data/retreatPaths.js";
 import { getFreeResourcesPath } from "../data/freeResourcePaths.js";
-
+import { getEbookPath } from "../data/ebookPaths.js";
 export const Navbar = () => {
 
     const { t, i18n } = useTranslation();
@@ -94,12 +94,15 @@ export const Navbar = () => {
 
                         </Link>
 
-                        <Link to="/ebook" className="nav-link">
-
+                        <Link
+                            to={getEbookPath(
+                                i18n.resolvedLanguage || i18n.language
+                            )}
+                            className="nav-link"
+                        >
                             <span className="text">
-                                {t('navbar')}
+                                {t("navbar")}
                             </span>
-
                         </Link>
 
                         <Link to="/eventshub" className="nav-link">
