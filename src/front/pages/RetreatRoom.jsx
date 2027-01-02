@@ -334,7 +334,8 @@ export const RetreatRoom = () => {
                         {!paymentOptions.length && <p>{t("retreat_booking_soon", "Próximamente")}</p>}
 
                     </div>
-
+                    <p>{t("retreat_price_faq")}</p>
+                    <p>{t("retreat_price_installments_faq")}</p>
                 </div>
 
             </section>

@@ -170,5 +170,8 @@
   "retreat_founder_alt": "Victoria González, fundadora de The Women’s Ground",
   "retreat_room_price_from": "Reserva desde {{price}} por persona",
   "retreat_welcome_closed_title": "¡Nos vemos pronto!",
-"retreat_welcome_closed_description": "Puedes volver a acceder a tu perfil desde tu enlace individual."
+"retreat_welcome_closed_description": "Puedes volver a acceder a tu perfil desde tu enlace individual.",
+"retreat_price_faq": "*10% de descuento extra en cualquier opción de pago si reservas antes del 15 de enero usando el código EARLYBIRD27 en la pasarela de pago. El descuento se aplica sobre el precio total del retiro y no es acumulable con otras promociones.",
+"retreat_price_installments_faq":"*El pago a plazos son 2 o 3 cuotas mensuales según la opción que elijas. Crearemos una subscripción limitada que se cancela automáticamente cuando se ha hecho el último pago. Puedes cancelar la susbcripción manualmente en Stripe en cualquier momento, pero perderás tu plaza si no completas el pago antes de la fecha límite."
+
 }
